@@ -46,6 +46,7 @@ var field_focus := ShaderMaterial.new()
 var grid: Image
 var story_pages := preload("res://game/world/story_pages.gd").new()
 var tomb := preload("res://game/world/tomb.gd").new()
+var treasure_hint := preload("res://game/world/treasure_hint.gd").new()
 var story_mask := 0
 var finite_map := false
 var pass_rim := false
@@ -878,6 +879,7 @@ func _draw_story_objects(code: String, use_stage: bool, origin: Vector2, scale_f
 		else:
 			story.ferry.hide()
 	tomb.display(self, code, use_stage, origin, scale_factor)
+	treasure_hint.display(self, use_stage, origin, scale_factor)
 
 
 func _update_caption(entry: Dictionary, hdr: bool, lit: bool) -> void:
