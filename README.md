@@ -2,9 +2,14 @@
 
 **林克斯制作的非官方同人作品** · 简体中文 / 正體中文 · 单人回合制角色扮演 · Godot 4.8
 
-**1.0.6 · 原版AI版**  沿用六章主线，故事在平定魏国后结束。本分支不含伐吴。想继续东征的玩家请保留原来的游戏版本和存档。
+**1.1.0 · 原版AI版**  沿用六章主线，故事在平定魏国后结束。本分支不含伐吴。想继续东征的玩家请保留原来的游戏版本和存档。
 
-[百度网盘下载 Windows 和安卓运行包](https://pan.baidu.com/s/1n-3ockuneh4TQyDRut4VOg?pwd=husi)　提取码 `husi`。目录中有多个版本，请认准文件名中的「原版AI版」。
+| 1.1.0 版本 | 战役与敌军 | 下载 |
+| --- | --- | --- |
+| [增强 AI](https://github.com/Quantum-Links/TunShiTianDi2.Godot/tree/main) | 六章主线及伐吴，固定战与攻城战用增强 AI，随机野战沿用 FC 指令 | [Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-HD2D-v1.1.0-Windows-x64.zip)　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-HD2D-v1.1.0-Android.apk) |
+| [原版 AI](https://github.com/Quantum-Links/TunShiTianDi2.Godot/tree/original-fc-ai) | 六章主线止于平魏，所有战斗均用 FC 日版敌军指令 | [Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-Original-FC-AI-v1.1.0-Windows-x64.zip)　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-Original-FC-AI-v1.1.0-Android.apk) |
+
+[百度网盘](https://pan.baidu.com/s/1n-3ockuneh4TQyDRut4VOg?pwd=husi)　提取码 `husi`　｜　[发布说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.0)
 
 [安装与存档](#安装与存档) · [操作和设置](#操作和设置) · [探索与战斗](#探索与战斗) · [运行源码](#运行源码) · [构建与验证](docs/BUILD.md) · [第一代](https://github.com/Quantum-Links/TunShiTianDi.Godot)
 
@@ -16,8 +21,18 @@
 
 | 平台 | 安装方法 |
 | --- | --- |
-| Windows 64 位 | 完整解压 `吞食天地2-原版AI版-v1.0.6-Windows-x64.zip`，运行 `吞食天地2诸葛孔明传-原版AI版-1.0.6.exe`。保留同名 PCK。 |
-| Android 7.0 及以上的 ARM64 设备 | 安装 `吞食天地2-原版AI版-v1.0.6-Android-arm64.apk`。沿用正式版包名和签名，安装会更新现有正式版。 |
+| Windows 64 位 | 解压带 `Original-FC-AI` 或「原版AI版」的 Windows ZIP，运行 `吞食天地2诸葛孔明传-原版AI版-1.1.0.exe`。保留同名 PCK。 |
+| Android 7.0 及以上的 ARM64 设备 | 安装带 `Original-FC-AI` 或「原版AI版」的安卓 APK。沿用正式版包名和签名，安装会更新现有正式版。 |
+
+**1.1.0 更新**
+
+- **行军连用计策**　回复后光标停在当前武将。招魂先选阵亡者，每次救起一人，再选下一位。上下换人，取消返回。确认前能看到当前兵力、恢复量和施计后的兵力。
+- **上下翻页**　战斗中的计策和阵法每页六格。在最下行按下翻到下一页，在最上行按上翻回，箭头提示还有内容。
+- **选阵先看站位**　行军菜单左侧显示五名出战武将的站位、普攻、承伤和速度，右侧选择阵法。行军按平地计算，战斗按当前地形和敌阵计算，速度显示随机浮动前的数值。
+- **计策成功率**　选人时显示目标的成功率，全体计策逐将列出。回复和招魂直接显示恢复量。免击、免策等直接施展的计策在列表里就能查看。读数依据选令时的局势，出手前若阵形或状态变化，结果也会变。
+- **图鉴**　详情保留攻防等属性，列出单将基础掉落和概率。行军、出招和倒地按原帧展示，镜像不重复。按确认切换造型和计策，左右换将。
+- **战斗反馈**　伤害、回复、未命中和策返直接在对应武将身上弹出。疑心停步，离间转身，叛离转身变红，缚杀变灰停步。嘲骂使将名变色，策返有金边，防御时兵力数字变蓝。两军持续效果分别显示在各自上方。
+- **画面与文字**　进入主菜单后飘落桃花。白马坡的神秘将军换回黑衣，普通关羽沿用原配色。修正简繁体“敢”字与恢复兵力的数字显示。
 
 **敌军指令**  野战、剧情战、攻城战和最终战都使用 FC 日版的决策表。敌方在排队时选好指令和目标，施计会预扣谋略点。原版的白马坡伏击和赤壁追击规则保留。北伐掉落、战报速度和行军速度沿用重制版设置。
 
@@ -60,7 +75,7 @@
 - **编成所调将**　让武将离队时，装备和背包道具会一并放回辎重。再编入时自动穿戴适合他的最强装备，道具可按需从辎重取回。
 - **掉宝预览**　在战斗中选择「部将」，再选敌人查看掉落物品和概率。同队敌将可左右切换。取得传国玉玺后全队生效，标有“玉玺×2”的概率已计入加成。每场随机掉落最多一件。
 - **隐藏的无限信**　拿到信后，回郑玄家多与他交谈，留意身旁出现的人。原件仍交给袁绍。按提示到各处递信，可邀请 14 名武将加入或归队。
-- **武将图鉴**　招募武将或在战斗中获胜即可逐步收录。打开行军菜单的「图鉴」，查看属性、装备、计策和阵法。
+- **武将图鉴**　招募武将或在战斗中获胜即可逐步收录。打开行军菜单的「图鉴」，查看属性、基础掉落和武将动作。按确认切换不同造型和计策阵法。
 
 <details>
 <summary>无限信招募地点与时机（14 人，含剧情提示）</summary>

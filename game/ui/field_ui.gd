@@ -452,6 +452,8 @@ func move_cursor(n: int):
 		current.pos = first + wrapi(u.slot + n, 0, fight.sides[u.side].size())
 	else:
 		current.pos = wrapi(current.pos + n, 0, current.rows.size())
+	if current.id == "enemy_detail":
+		current.extra.art_page = 0
 	var clear_reply: bool = not info.is_empty() and current.extra.has("greeting")
 	info = ""
 	if clear_reply:
@@ -644,7 +646,7 @@ func open_enemy_detail(i: int):
 		"enemy_detail",
 		"武将详情",
 		units.map(func(u): return army.who(u.id)),
-		func(_i): back(),
+		func(_i): Painter.Gallery.change_page(current),
 		{"units": units, "positions": positions},
 		selected
 	)
@@ -877,20 +879,59 @@ func magic_list(index: int):
 				s.spent += cost
 				close()
 			else:
-				members(
-					"选择施术对象",
-					func(id):
-						# $B4D2 在确认对象后扣点，再判断复活或回复是否有效。
-						s.spent += cost
-						var msg := army.cast_heal(k, s.advisor, id)
-						back()
-						if msg:
-							update_walk()
-							host.sfx.play(0x37 if k == 52 else 0x33)
-						alert(msg if msg else "对这位武将无效")
-				),
+				members("选择施术对象", _march_recovery.bind(k))
+				current.extra.march_spell = k
+				if k == 52:
+					var first := _next_fallen(0)
+					if first >= 0:
+						current.pos = first
+					else:
+						alert("没有阵亡武将"),
 		{"id": s.advisor, "spells": list}
 	)
+
+
+# 用当前菜单的真实队列取人。护送者和零兵仍可行动的武将不属于招魂目标。
+func _next_fallen(start: int) -> int:
+	var ids: Array = current.extra.ids
+	for offset in ids.size():
+		var pos := (start + offset) % ids.size()
+		if ids[pos] != Army.LADY and not army.standing(ids[pos]):
+			return pos
+	return -1
+
+
+# 回复保持当前人，招魂顺次移到下个阵亡者。每次确认只施计一次。
+func _march_recovery(id: int, k: int):
+	var revive := k == 52
+	if revive and _next_fallen(current.pos) < 0:
+		alert("没有阵亡武将")
+		return
+	var cost: int = army.spell(k).cost
+	if army.available() < cost:
+		alert("谋略值不足")
+		return
+	# 首次手动选错人沿用 $B4D2 的扣点顺序。连续施展时保护无效目标。
+	if current.extra.get("repeating", false):
+		if id == Army.LADY or army.standing(id) == revive:
+			alert("对这位武将无效")
+			return
+		if not revive and army.member(id).hp >= army.maximum(id):
+			alert("兵力已满")
+			return
+	s.spent += cost
+	var msg := army.cast_heal(k, s.advisor, id)
+	current.extra.repeating = true
+	if msg:
+		update_walk()
+		host.sfx.play(0x37 if revive else 0x33)
+	if revive:
+		var next := _next_fallen(current.pos + 1)
+		if next >= 0:
+			current.pos = next
+		elif msg:
+			msg += "　全员在场"
+	alert(msg if msg else "对这位武将无效")
 
 
 func delete_panel():
@@ -1976,35 +2017,18 @@ func combat_magic():
 	)
 
 
-# $A53A、$A577。第七项存在时，第六格改成翻页键，按每页五项循环。
-func spell_book(title: String, known: Array, page := 0):
+# 子菜单保留完整索引，跨过第三行时按六格换页，确认始终施展选中的计策。
+func spell_book(title: String, known: Array):
 	if known.is_empty():
 		alert("尚未习得" + title)
 		return
-	var paged := known.size() > 6
-	var keys := known.slice(page * 5, page * 5 + 5) if paged else known.duplicate()
-	var rows := keys.map(func(k): return army.spell(k).name)
-	if paged:
-		while rows.size() < 5:
-			rows.append("")
-			keys.append(0)
-		rows.append("下一页")
-		keys.append(0)
+	var rows := known.map(func(k): return army.spell(k).name)
 	go(
 		"spell",
 		title,
 		rows,
-		func(n):
-			if paged and n == 5:
-				pages.pop_back()
-				spell_book(title, known, (page + 1) % ceili(known.size() / 5.))
-			else:
-				select_spell(keys[n]),
-		{
-			"spells": keys,
-			"cancel": cancel_spell,
-			"page_label": "%d / %d" % [page + 1, ceili(known.size() / 5.)]
-		}
+		func(i): select_spell(known[i]),
+		{"spells": known, "cancel": cancel_spell, "page_size": 6}
 	)
 
 
@@ -2080,6 +2104,7 @@ func target(action: String, k: int, side: int):
 			choices.start
 		)
 		if action == "spell":
+			current.extra.spell_id = k
 			current.extra.cancel = cancel_spell
 
 

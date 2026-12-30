@@ -1,5 +1,6 @@
 extends RefCounted
 ## 队列 0..4 和 5..9 分属两军，结算直接写回行军时的武将，战斗状态不写入存档。
+const Formation = preload("res://game/battle/formation_rules.gd")
 const Army = preload("res://game/state/army.gd")
 const Six = preload("res://game/story/chapter_six.gd")
 const Items = preload("res://game/battle/combat_items.gd")
@@ -382,6 +383,7 @@ func set_hp(fighter: Dictionary, hp: int, damage := false):
 	if fighter.hp == 0:
 		# $AA84 兵力非零直接返回。$AB14 仅在我方受击退场时清疑心和离间。
 		if damage and fighter.side == 0:
+			playback.feedback.remember(fighter)
 			fighter.status.erase(36)
 			fighter.status.erase(37)
 		check_formation(fighter.side)
@@ -471,12 +473,7 @@ func combat_speed(fighter: Dictionary) -> int:
 
 func initiative(fighter: Dictionary, roll: int) -> int:
 	var form: int = buffs[fighter.side].form
-	var delta: int = rules.speed[form * 5 + fighter.slot]
-	if not terrain and form in [3, 4]:
-		delta = (delta + 246) & 255
-	# 原卡 BMI 分支用 SBC 减去整个字节，不能将 F6 另按 -10 处理。
-	var base := combat_speed(fighter)
-	var speed := clampi(base + (-delta if delta >= 128 else delta), 0, 255)
+	var speed := Formation.turn_speed(rules, form, fighter.slot, combat_speed(fighter), terrain)
 	return mini(255, mul(speed, rules.tempo[fighter.side][roll]))
 
 
@@ -664,7 +661,9 @@ func _roll_critical(attacker: Dictionary) -> void:
 		attacker.crit = 0
 
 
-func strike(attacker: Dictionary, defender: Dictionary, initial_critical := 0, follow_up := false) -> String:
+func strike(
+	attacker: Dictionary, defender: Dictionary, initial_critical := 0, follow_up := false
+) -> String:
 	var lines := []
 	var redirected := false
 	var attempts := []
@@ -681,6 +680,7 @@ func strike(attacker: Dictionary, defender: Dictionary, initial_critical := 0, f
 		if assured:
 			attacker.crit = initial_critical
 		if not assured and ((attacker.side and fixed == 0x30) or rand(256) < dodge):
+			playback.mark_miss(defender)
 			cue = 0x3d
 			attempts.append(strikes.size())
 			strikes.append(Vector2i(cue, 0))
@@ -690,6 +690,7 @@ func strike(attacker: Dictionary, defender: Dictionary, initial_critical := 0, f
 			_roll_critical(attacker)
 		# $A8AB 在会心档数写回之后才挡下攻击。免击和闭门不会发出闪避音。
 		if (hostile and buffs[defender.side].has(32)) or gate < 0:
+			playback.feedback.blocked = "免击" if hostile and buffs[defender.side].has(32) else "八卦"
 			lines.append("免击计挡下了攻击" if hostile and buffs[defender.side].has(32) else "八卦阵挡下了攻击")
 			attempts.append(-1)
 			if strikes.is_empty():
@@ -718,7 +719,9 @@ func strike(attacker: Dictionary, defender: Dictionary, initial_critical := 0, f
 				break
 	if not attempts.is_empty() and is_same(actor, attacker):
 		playback.physical(self, attempts, initial_critical > 0, follow_up, redirected)
-	return "%s 攻击 %s　%s%s" % [attacker.title, defender.title, "八卦阵反击　" if redirected else "", "，".join(lines)]
+	return (
+		"%s 攻击 %s　%s%s" % [attacker.title, defender.title, "八卦阵反击　" if redirected else "", "，".join(lines)]
+	)
 
 
 # 战役固定限制，选择计策时只提示。是否命中仍在实际出手时判定。
@@ -849,6 +852,7 @@ func heal_amount(spell_id: int, caster: Dictionary, count: int) -> int:
 func spell_loss(caster: Dictionary, target: Dictionary, spell_id: int, count: int) -> int:
 	var recipient := target
 	if target.status.has(46):
+		playback.feedback.reflect(target)
 		target.status.erase(46)
 		spell_reflections += 1
 		spell_target = target
@@ -865,6 +869,12 @@ func spell_loss(caster: Dictionary, target: Dictionary, spell_id: int, count: in
 			# 策返击倒施术者仍可继续，只有全灭或白马坡剧情会中断。
 			_check_defeat()
 	return loss
+
+
+# $98ED 无选人光标时取指定一侧首位。首位退场时不可换成下一人。
+func default_spell_target(spell_id: int) -> Dictionary:
+	var team: Array = sides[int(jp.defaultSlot[spell_id]) / 5]
+	return {} if team.is_empty() else team[0]
 
 
 # 道具 $9A 只免除谋略消费。$9C 的智力 255 只由战场火攻事件开启。
@@ -908,11 +918,9 @@ func magic(
 	var own: Dictionary = buffs[caster.side]
 	var other: Dictionary = buffs[1 - caster.side]
 	if target.is_empty():
-		# $98ED 对没有目标光标的命令也查默认槽。该槽退场时不能另找一名武将。
-		var team: Array = sides[int(jp.defaultSlot[spell_id]) / 5]
-		if team.is_empty():
+		target = default_spell_target(spell_id)
+		if target.is_empty():
 			return prefix + "无效"
-		target = team[0]
 		spell_target = target
 	var alive := fielded(target)
 	spell_gate = Stratagems.gate(
@@ -923,7 +931,9 @@ func magic(
 		return prefix + "受免策计阻挡"
 	if spell_gate == Stratagems.Gate.INVALID:
 		cue = 0
-		return prefix + ("静寂阵中无法施展" if own.form == 8 and other.form != 8 and spell_id in rules.stop else "无效")
+		return (
+			prefix + ("静寂阵中无法施展" if own.form == 8 and other.form != 8 and spell_id in rules.stop else "无效")
+		)
 	if targets.size() > 1:
 		return prefix + _cast_on_army(caster, targets, spell_id, spell.kind, force)
 	if spell.kind == 3 or spell_id == 52:
@@ -934,6 +944,8 @@ func magic(
 		cue = 0x37 if spell_id == 52 else 0x33
 		return prefix + "%s 恢复 %d 兵力" % [target.title, gain]
 	if not force and not succeeds(caster, target, spell_id):
+		# 没有选人光标的全军计使用施计者的前方，避免误报到默认的首将。
+		playback.mark_miss(target if spell.target else caster)
 		return prefix + "计策未中"
 	spell_success = true
 	if spell_id <= 15 or spell_id == 47:
@@ -985,6 +997,7 @@ func _cast_on_army(caster: Dictionary, targets: Array, spell_id: int, kind: int,
 	for target in targets:
 		group_spell.targets.append(side * 5 + target.slot)
 		if kind != 3 and not force and not succeeds(caster, target, spell_id):
+			playback.mark_miss(target)
 			continue
 		spell_success = true
 		var count := live(side).size()
@@ -1012,15 +1025,20 @@ func _apply_strategy(caster: Dictionary, target: Dictionary, spell_id: int) -> S
 	var other: Dictionary = buffs[1 - caster.side]
 	match spell_id:
 		31, 32, 33, 50:
+			playback.feedback.remember_team(caster.side, own)
 			own[spell_id] = true
 			return "全军响应"
 		34:
 			# $B8FF 清除本方所受的敌计，己方施加给敌军的状态保留。
 			for ally in sides[caster.side]:
+				playback.feedback.remember(ally)
 				for tag in [36, 37, 38, 39, 41]:
 					ally.status.erase(tag)
 			for foe in sides[1 - caster.side]:
-				foe.status.erase(46)
+				if foe.status.has(46):
+					playback.feedback.remember(foe)
+					foe.status.erase(46)
+			playback.feedback.remember_team(1 - caster.side, other)
 			for tag in [31, 32, 33, 42, 50]:
 				other.erase(tag)
 			return "解除了计策"
@@ -1028,9 +1046,11 @@ func _apply_strategy(caster: Dictionary, target: Dictionary, spell_id: int) -> S
 			set_hp(target, 0)
 			return target.title + " 阵亡"
 		36, 37, 38, 39, 41, 46:
+			playback.feedback.remember(target)
 			target.status[spell_id] = true
 			return target.title + (" 可以反弹计策" if spell_id == 46 else " 中计")
 		42:
+			playback.feedback.remember_team(caster.side, own)
 			own[42] = true
 			return "敌军失去城防"
 		43:
@@ -1347,6 +1367,7 @@ func _execute_order(event: Dictionary) -> bool:
 	# 续击沿用第一次判定。额外取随机数会改变本回合其余武将的出手结果。
 	var control := 0 if continuing else _control_result(fighter)
 	if control < 0:
+		playback.feedback.remember(fighter)
 		fighter.status.erase(-control)
 		playback.restrained(self, -control)
 		message = fighter.title + " 解除了" + army.spell(-control).name
@@ -1595,6 +1616,22 @@ func _drop_table(unit: Dictionary) -> Array:
 
 class EnemyDrops:
 	var items: Dictionary[int, float] = {}
+	var base_hit := 0.
+
+
+# 图鉴使用单将基础值。实战再乘本将能轮到判定的概率和玉玺倍率。
+static func ordinary_drops(rules: Dictionary, table: Array, factor := 1.) -> EnemyDrops:
+	var drops := EnemyDrops.new()
+	var lower := 0
+	for slot in table.size():
+		var upper: int = rules.dropLimit[slot]
+		var base := float(DROP_LIMIT * (upper - lower)) / (DROP_RANGE * DROP_ROLL)
+		lower = upper
+		var item: int = table[slot]
+		if item:
+			drops.base_hit += base
+			drops.items[item] = drops.items.get(item, 0.) + factor * base
+	return drops
 
 
 class DropPreview:
@@ -1628,20 +1665,8 @@ func preview_drops() -> DropPreview:
 	preview.late_rate = multiplier * _late_drop_weight() / float(DROP_RANGE)
 	var reach := 1.
 	for u in sides[1]:
-		var table := _drop_table(u)
-		var drops := EnemyDrops.new()
-		var hit_rate := 0.
-		var lower := 0
-		for slot in table.size():
-			var upper: int = rules.dropLimit[slot]
-			var rate := float(DROP_LIMIT * (upper - lower)) / (DROP_RANGE * DROP_ROLL)
-			lower = upper
-			var item: int = table[slot]
-			if not item:
-				continue
-			hit_rate += rate
-			# 仅翻倍本项的最终概率。若先翻倍前排命中率，后排与北伐补判会被挤占。
-			drops.items[item] = drops.items.get(item, 0.) + multiplier * reach * rate
+		var drops := ordinary_drops(rules, _drop_table(u), multiplier * reach)
+		var hit_rate := drops.base_hit
 		reach *= 1. - hit_rate
 		# 北伐补判已占用队首未命中的特定区间，只再乘后排全空的概率。
 		if not preview.by_slot.is_empty():
