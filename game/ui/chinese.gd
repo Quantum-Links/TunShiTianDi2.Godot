@@ -152,9 +152,10 @@ func system_font() -> Font:
 
 func window_title() -> String:
 	return (
-		"%s  %s"
+		"%s  %s  %s"
 		% [
 			display(ProjectSettings.get_setting("application/config/name")),
+			display("原版AI版"),
 			ProjectSettings.get_setting("application/config/version")
 		]
 	)

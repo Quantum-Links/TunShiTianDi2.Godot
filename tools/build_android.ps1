@@ -1,4 +1,4 @@
-# Windows release build. Use -CreateSigningKey once, only for the first release.
+﻿# Windows release build. Use -CreateSigningKey once, only for the first release.
 [CmdletBinding()]
 param(
     [string]$Godot = $env:GODOT,
@@ -37,7 +37,8 @@ if ($CreateSigningKey) {
 $versionLine = Select-String '^version/name="([0-9.]+)"' -Path "$root/export_presets.cfg"
 $version = $versionLine.Matches[0].Groups[1].Value
 $tag = if ($version -match '^\d+\.\d+$') { "$version.0" } else { $version }
-$name = "TunShiTianDi2-HD2D-v$tag-Android.apk"
+$name = "signed-$PID.apk"
+$package = "吞食天地2-原版AI版-v$tag-Android-arm64.apk"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 Push-Location $out
 try {
@@ -76,9 +77,11 @@ try {
     }
     $info | Set-Content badging.txt -Encoding UTF8
     $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $name" | Set-Content "$name.sha256" -Encoding ASCII
+    Copy-Item -LiteralPath $name -Destination $package -Force
+    "$hash  $package" | Set-Content -LiteralPath "$package.sha256" -Encoding UTF8
+    Remove-Item -LiteralPath $name
     Remove-Item -LiteralPath $unsigned
-    Write-Host "Verified $out/$name"
+    Write-Host "Verified $out/$package"
     Write-Host "SHA-256 $hash"
 } finally {
     Remove-Item Env:TSTD2_APK_SIGN -ErrorAction SilentlyContinue

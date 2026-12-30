@@ -27,35 +27,26 @@ godot --headless --path . --script res://tools/check_time_rift.gd -- --hant
 其余检查按用途放在 `tools/battle/`、`tools/world/`、`tools/story/`、`tools/audio/`、`tools/ui/` 和 `tools/rendering/`。例如，修改敌方决策后可以用日版的指令样本复测。
 
 ```sh
-godot --headless --path . --script res://tools/battle/check_jp_orders.gd -- --jp-rev1
+godot --headless --path . --script res://tools/battle/check_jp_orders.gd
+godot --headless --path . --script res://tools/battle/check_enemy_ai.gd
+godot --headless --path . --script res://tools/battle/check_battle_pacing.gd
 godot --headless --path . --script res://tools/battle/check_damage_chain.gd
 godot --headless --path . --script res://tools/battle/check_battle_modifiers.gd
 ```
 
 `tools/fixtures/` 里有战斗、阵法、行军和训练的输入与预期结果，打包时不带进游戏。部分逐帧对照脚本还会读本地的 `build/fc2-run/` 记录。仓库不附这些外部记录，运行游戏和上面的检查都用不到它们。
 
-## 平魏后自由行军
+## 原版AI版
 
-在独立用户目录下运行以下检查。它们会建立测试队伍和临时记录，无需个人存档。
+默认启动即使用 FC 日版的敌军指令。核对敌方出招无需附加参数。`--jp-rev1` 还会切换战报时序和北伐掉落规则，测试实际发行设置时请省略。
+
+`check_chapter_four.gd` 覆盖赤壁会审、江夏出城、战败重试与旧档切换。`check_ending.gd` 验证在洛阳结束主线，通关档读入后不再出现出征选项。
 
 ```sh
-godot --headless --path . --script res://tools/check_wu_campaign.gd
-godot --headless --path . --script res://tools/story/check_wu_crossing.gd
-godot --headless --path . --script res://tools/story/check_wu_office.gd
-godot --headless --path . --script res://tools/world/check_wu_world.gd
-godot --headless --path . --script res://tools/world/check_wu_passes.gd
-godot --headless --path . --script res://tools/world/check_wu_towns.gd
-godot --headless --path . --script res://tools/story/check_wu_patrol.gd
-godot --headless --path . --script res://tools/story/check_wu_yiling.gd
-godot --headless --path . --script res://tools/story/check_wu_shiting.gd
-godot --headless --path . --script res://tools/story/check_wu_departures.gd
-godot --headless --path . --script res://tools/story/check_wu_trial.gd
-godot --headless --path . --script res://tools/story/check_wu_quests.gd
-godot --headless --path . --script res://tools/story/check_wu_gifts.gd
-godot --headless --path . --script res://tools/battle/check_wu_battles.gd
+godot --headless --path . --script res://tools/check_chapter_four.gd
+godot --headless --path . --script res://tools/story/check_ending.gd
+godot --headless --path . --script res://tools/audio/check_save_audio.gd
 ```
-
-路线检查会实际走格、对话、布置战斗和读写存档，部分战斗指定胜负以覆盖后续事件。要检查真实回合的出招、伤害与战果，运行 `check_wu_battles.gd`。用已有主线流程测试档复查时，可在命令末尾加 `-- --story-record`，脚本会读取测试用户目录下的 `isolated_playthrough1/07.sav`。
 
 ## 掌机画面检查
 
@@ -81,10 +72,10 @@ godot --path . --rendering-driver opengl3_angle --script res://tools/ui/check_ha
 
 ## Windows x64
 
-在 Godot 的“项目 → 导出”中选择 `Windows 1.0.5` 即可生成程序和同名 PCK。从命令行导出前，请先创建 `build/` 目录。
+在 Godot 的“项目 → 导出”中选择 `Windows 1.0.6` 即可生成程序和同名 PCK。从命令行导出前，请先创建 `build/` 目录。
 
 ```sh
-godot --headless --path . --export-release "Windows 1.0.5" build/game.exe
+godot --headless --path . --export-release "Windows 1.0.6" build/game.exe
 ```
 
 要生成附带说明和许可文件的压缩包，使用 Python 3.11 或更高版本运行打包脚本。
@@ -113,4 +104,4 @@ python tools/build_windows.py --godot godot
 
 ## 文件校验
 
-发布页为每个安装包附有同名 `.sha256` 文件。Windows 可用 `Get-FileHash -Algorithm SHA256 文件名`，Linux 可在下载目录使用 `sha256sum -c 文件名.sha256`。核对结果与对应文件第一列的 64 位十六进制值。
+用 PowerShell 的 `Get-FileHash -Algorithm SHA256 文件名` 核对安装包。Windows 构建目录中附有资源校验 JSON，安卓构建目录中附有同名的 `.sha256` 文件。

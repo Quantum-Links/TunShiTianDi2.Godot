@@ -24,12 +24,12 @@ def project_version() -> str:
 
 VERSION = project_version()
 PRESET = f"Windows {VERSION}"
-STEM = f"吞食天地2诸葛孔明传-{VERSION}"
+STEM = f"吞食天地2诸葛孔明传-原版AI版-{VERSION}"
 TAG = VERSION + (".0" if VERSION.count(".") == 1 and "beta" not in VERSION else "")
-ARCHIVE = f"TunShiTianDi2-HD2D-v{TAG}-Windows-x64.zip"
+ARCHIVE = f"吞食天地2-原版AI版-v{TAG}-Windows-x64.zip"
 CONTENTS = (STEM + ".exe", STEM + ".pck", "说明.txt", "字体许可.txt", "第三方声明.txt")
 
-README = f"""吞食天地 II · 诸葛孔明传    {VERSION}
+README = f"""吞食天地 II · 诸葛孔明传    原版AI版 {VERSION}
 Windows 64 位
 
 解压整个文件夹后，运行 {STEM}.exe。
@@ -57,11 +57,9 @@ Windows 64 位
 传国玉玺收在“重要物品”中，拿到后全队生效，无须装备。
 部将页标有“玉玺×2”时，各项概率已经翻倍，包括北伐的全队额外掉落。
 
-通关后，先保存记录，再从“读取记录”读入通关档。
-刘备会在洛阳大殿交代后续剧情。如暂不出发，可找殿东军士再领军令。
-过荥阳关到孟津登船，或找城门附近的驿卒换乘。岸边面向水面按确认唤船，船上按确认可请船家领航。
-东征沿用行军菜单和役所的“保存”“读取”，读档可原地继续。洛阳殿侧和柴桑桥头的军吏可以调将。
-旧版单独的东征记录不能转入新版。请保留原存档，从平魏通关档重新出征。
+本版使用 FC 日版敌军 AI。野战、剧情战和攻城战都在回合开始时选定指令和目标。
+赤壁会审后出城会自动切换后期行军曲，读取旧主线存档也会按剧情选曲。
+主线在平定魏国后结束，通关档可以继续读取。本版不含伐吴，请用原来的版本继续东征进度。
 
 覆盖记录时默认选中“取消”，向下选“确定”再按确认键即可覆盖。
 有存档时，主菜单第三项显示“删除存档”。删除会同时清除该槽位的备份。
