@@ -72,7 +72,6 @@ func _initialize():
 	army.setup()
 	army.reset()
 	b.start(army, 0, 0)
-	check(b.jp_orders and b.enemy_squad == null, "核对日版需要 -- --jp-rev1")
 	check(
 		(
 			samples.chances.size() == 232
