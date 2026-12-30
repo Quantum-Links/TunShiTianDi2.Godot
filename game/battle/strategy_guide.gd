@@ -3,11 +3,11 @@ extends RefCounted
 const Rules = preload("res://game/battle/stratagems.gd")
 const Form = preload("res://game/battle/formation_rules.gd")
 const LABELS := {
-	31: "计伤减半", 32: "挡普攻", 33: "挡敌计", 34: "解我方异常及敌方增益",
-	35: "立即阵亡", 36: "暂停行动", 37: "攻击友军", 38: "持续倒戈",
-	39: "持续停手", 41: "破单将城防", 42: "破全军城防", 43: "撤离战斗",
-	44: "减谋略20", 46: "反弹伤害计一次", 47: "兵力减半", 48: "破敌阵",
-	49: "免毒地伤害", 50: "闪避+25%", 51: "离开迷宫", 52: "复活并补400兵"
+	31: "计伤减半", 32: "挡敌军普攻", 33: "挡敌计", 34: "解除敌计",
+	35: "令敌将阵亡", 36: "暂停行动", 37: "令敌军内斗", 38: "持续倒戈",
+	39: "持续停手", 41: "破单将城防", 42: "破全军城防", 43: "撤出野战",
+	44: "减谋略20", 46: "反弹一次伤害计", 47: "削去约半兵力", 48: "破敌阵",
+	49: "免毒地伤害", 50: "闪避+25%", 51: "离开迷宫", 52: "复活并补最多400兵"
 }
 
 
@@ -21,10 +21,38 @@ static func signed_value(value: int) -> String:
 
 static func effect(k: int) -> String:
 	if k < 16:
+		if k in [11, 12]:
+			return "落木" if k == 11 else "流木"
 		return ["火攻", "水攻", "落石"][(k - 1) / 5]
 	if k <= 20:
 		return "恢复兵力"
 	return LABELS.get(k, "")
+
+
+# 只在大地图解释周围 5×5 格。城镇的建筑和伐吴预设条件不能按野外景物推断。
+const TERRAIN_RULES := ["两格内有水不能用火", "两格内需有水域", "两格内需有山地或丘陵"]
+
+
+# 列表、选人和按确认共用同一顺序。免策、静寂等出手时才判定的效果不能在这里拦截。
+static func order_notice(b, k: int, side := 0) -> String:
+	if side == 0:
+		var notice: String = b.formation_notice(k)
+		if notice:
+			return notice
+	var spell: Dictionary = b.army.spell(k)
+	if not b.eligible(k, side):
+		if k == 21:
+			return "已经是" + spell.name
+		if k == 28 and b.buffs[1 - side].form == 7:
+			return "敌军已布背水阵"
+		if not b.on_world_map:
+			return "此战地形不支持" + spell.name
+		return TERRAIN_RULES[1 if k == 28 else spell.kind]
+	if spell.kind == 4 and not b.enough_members(k, b.live(side).size()):
+		return "布阵需要五人"
+	if side == 0 and spell.cost > b.available_tp():
+		return "谋略值不足"
+	return ""
 
 
 # 统计 FC 同一随机字产生的联合分布。普通判定各档等频；带半数拦截时，
@@ -44,13 +72,12 @@ static func result(value: float, why: String, note := "") -> Dictionary:
 
 
 static func preview(b, caster: Dictionary, k: int, unit: Dictionary) -> Dictionary:
-	if b.army.spell(k).cost > b.available_tp():
-		return result(0., "谋略值不足")
-	if not b.eligible(k, caster.side):
-		return result(0., "需近水" if k in [6,7,8,9,10,28] else ("需近树林" if k in [11,12,13,14,15] else "临水不能用火"))
+	var notice := order_notice(b, k, caster.side)
+	if notice:
+		return result(0., notice)
 	if k in range(21,31):
-		if not b.enough_members(k, b.live(caster.side).size()):
-			return result(0., "需五人")
+		if k != 30:
+			return result(1., "解除当前阵型" if k == 21 else "布阵需要五人")
 		return result(1., "阵眼须在场") if unit.is_empty() or b.fielded(unit) else result(0., "阵眼已退场")
 	var direct := unit.is_empty()
 	var v: Dictionary = b.default_spell_target(k) if direct else unit
@@ -62,6 +89,8 @@ static func preview(b, caster: Dictionary, k: int, unit: Dictionary) -> Dictiona
 	if gate == Rules.Gate.BLOCKED:
 		return result(0., "免策阻挡")
 	if gate == Rules.Gate.INVALID:
+		if direct and not b.fielded(v):
+			return result(0., "我方首将已退场" if v.side == caster.side else "敌方首将已退场")
 		return result(0., "目标已退场" if not b.fielded(v) else "静寂阵禁用")
 	if gate == Rules.Gate.REVIVE:
 		return result(0., "目标仍在场") if b.fielded(v) else result(1., "仅限阵亡武将")
@@ -75,11 +104,13 @@ static func preview(b, caster: Dictionary, k: int, unit: Dictionary) -> Dictiona
 		return result(0., "此战不可撤离")
 	if k==48 and not other.form:
 		return result(0., "敌军无阵")
-	if k==47 and b.terrain in [6,7,11]:
-		return result(0., "地形不符")
+	if k == 47 and b.terrain in [6, 7, 11]:
+		return result(0., "此处不能设陷井")
 	var raw: int = b.hit_threshold(k,caster.iq,v.iq,own,other.form)
 	if not raw:
-		return result(0., "背水阵禁用" if own==7 and (k<11 or k==43) else "判定为零")
+		if own == 7 and (k < 11 or k == 43):
+			return result(0., "背水阵禁用")
+		return result(0., "阵法减半后为零")
 	var half: bool = k in b.rules.halfHit
 	var probability := chance(raw, half, caster.iq if k==35 else 256)
 	var delta := signed_value(caster.iq-v.iq)
@@ -94,14 +125,35 @@ static func preview(b, caster: Dictionary, k: int, unit: Dictionary) -> Dictiona
 		eq += "×" + percent(caster.iq/256.)
 	if half or mod:
 		why += "　" + ("阵后" if mod else "") + eq
-	var note := ""
-	if v.status.has(46) and (k<=15 or k==47):
-		note = "命中会反弹"
-	elif k in [41,42] and (b.fixed<0 or b.buffs[caster.side].has(42)):
-		note = "已无城防"
-	elif k==44:
-		note = "减谋略" + str(mini(20, v.sp)) if not caster.side else "减谋略20"
-	return result(probability, why, note)
+	return result(probability, why, target_note(b, caster, k, v))
+
+
+# 命中和实际收益分开显示。已失防、谋略耗尽等情况仍走原来的命中判定。
+static func target_note(b, caster: Dictionary, k: int, v: Dictionary) -> String:
+	var own: Dictionary = b.buffs[caster.side]
+	var other: Dictionary = b.buffs[1 - caster.side]
+	if v.status.has(46) and (k <= 15 or k == 47):
+		return "命中会反弹"
+	if k in [41, 42]:
+		if b.fixed < 0:
+			return "敌军没有城防"
+		if own.has(42) or (k == 41 and v.status.has(41)):
+			return "已失去城防"
+		if k == 42 and b.live(1 - caster.side).all(func(u): return u.status.has(41)):
+			return "全军已失防"
+	if k == 44 and not caster.side:
+		return "减谋略" + str(mini(20, v.sp)) if v.sp else "谋略已空"
+	if k == 47:
+		# 陷井用当前兵力，减策后再加一。固定伤害不需要预掷随机数。
+		var hit: int = b.tactical_damage(k, caster.iq, 0, own.form, other.form, 1, other.has(31), v.hp)
+		return "损兵" + str(mini(hit, v.hp))
+	if k in [31, 32, 33, 50] and own.has(k):
+		return "已经生效"
+	if k == 50 and own.form == 8:
+		return "闪避不叠加"
+	if k in [36, 37, 38, 39, 46] and v.status.has(k):
+		return "已经生效"
+	return ""
 
 
 # 待选人时显示范围。进入选人后只显示光标所在将的精确结果。
@@ -109,27 +161,41 @@ static func summary(b, caster: Dictionary, k: int) -> Dictionary:
 	var sp: Dictionary = b.army.spell(k)
 	if not sp.target:
 		return preview(b, caster, k, {})
+	var notice := order_notice(b, k, caster.side)
+	if notice:
+		return result(0., notice)
 	var options: Array = b.targets(0 if sp.target==1 else 1, "spell", k).units
 	var low := 2.
 	var high := -1.
 	var best := {}
+	var common_note := ""
+	var all_full := true
 	for u in options:
 		if u.get("all",false) or (b.fielded(u)==(k==52)):
 			continue
 		var item := preview(b,caster,k,u)
+		if best.is_empty():
+			common_note = item.note
+		elif item.note != common_note:
+			common_note = ""
+		if u.hp < u.max_hp:
+			all_full = false
 		low = minf(low,item.value)
 		if item.value>high:
 			high = item.value
 			best = item
 	if best.is_empty():
 		return result(0., "没有阵亡武将" if k==52 else "没有可选目标")
-	if high<=0. or k in [16,17,18,19,20,52]:
-		if k in [16,17,18,19,20] and high>0.:
-			best.why="在场必成"
+	if high <= 0. or k == 52:
+		return best
+	if recovery_spell(k):
+		best.why = "可选单人或全体" if b.live(caster.side).size() > 1 else "恢复兵力"
+		if all_full:
+			best.why = "在场武将已满兵"
 		return best
 	if low!=high:
 		best.rate = percent(low)+"~"+percent(high)
-	best.note = ""
+	best.note = common_note
 	best.why = "按智差判定"
 	if k in b.rules.halfHit:
 		best.why = "基础率×50%"
@@ -139,15 +205,15 @@ static func summary(b, caster: Dictionary, k: int) -> Dictionary:
 
 const FORM_NOTES := [
 	["解除现有阵形，恢复通常攻防。", "不耗策略点，人数不足也能解阵。"],
-	["第三将前突，普攻提升最多。", "其余四将攻势稍强，全队承伤增加。"],
-	["全队提速，攻击冲方阵时连击。", "水计威力减半，命中判定减半。"],
-	["一三五位主攻，二四位承伤更少。", "遇白马阵，攻防失效且会被连击。"],
+	["第三位主攻，全队承伤增加。", "其余四位普攻在平地增强，其他地形略降。"],
+	["全队提速，攻击冲方阵时连击。", "我方水计的威力和命中档都减半。"],
+	["一三五位主攻，二四位主守。", "遇白马阵，阵法攻防加成失效且会被连击。"],
 	["首尾重守轻攻，二至四位主攻。", "敌方计策的命中档减半，向下取整。"],
 	["第三将主攻，首尾攻低、承伤少。", "计策加三档，遇鱼鳞、八卦改为减半。"],
 	["五将并列，提速抢攻。", "全队普攻提高，也会承受更多伤害。"],
-	["临水可布，敌军已背水时不可布。", "初次会心率翻倍，禁火计、水计和血路。"],
-	["隐身2至7回合，闪避率提高25%。", "禁回复等计策，双方同阵时例外。"],
-	["阵眼受击，下位反击，其余挡普攻。", "敌计命中档减半，少一人即散阵。"]
+	["临水可布，禁火计、水计和血路计。", "双方初次会心率翻倍，与会心枪不叠加。"],
+	["隐身2至7回合，闪避+25%，与烟遁不叠加。", "我方禁回复等计策，双方同阵时例外。"],
+	["阵眼受击，下一位反弹，其余挡普攻。", "敌计命中档减半，少一人即散阵。"]
 ]
 
 
@@ -253,7 +319,9 @@ static func march_menu(skin):
 	skin.text(710,598,430,"策略点　%d / %d"%[a.available(),a.capacity()],27,skin.WHITE,2)
 	var hint: String=ui.info
 	if not hint:
-		hint="当前阵型，无需重复布阵" if a.same_formation(k,a.state.form) else ("解除当前阵型" if k==21 else "布阵需五人，少于四人时阵散")
+		hint = a.formation_notice(k)
+	if not hint:
+		hint = "解除当前阵型" if k == 21 else "布阵需五人，少于四人时阵散"
 	skin.text(136,641,998,hint,26,skin.GOLD if ui.info else skin.DIM)
 
 
@@ -342,7 +410,7 @@ static func selection(skin, k: int, unit: Dictionary):
 		skin.text(x, top + 128, w, "施计后　" + hp if not ui.info else ui.info, 26, skin.WHITE)
 		return
 	if k == 30:
-		note = "阵眼受击，下位反击"
+		note = "阵眼受击，下一位反弹普攻"
 		skin.text(x, top + 86, w, note, 26, skin.WHITE)
 	else:
 		skin.text(x, top + 86, w - 240, note, 26, skin.WHITE)
@@ -366,8 +434,6 @@ static func hint(skin, k: int, x: int, width: int):
 		var amount: int = b.heal_amount(k, skin.ui.chosen, 1)
 		var title := ("复活并恢复" if k == 52 else "最多恢复") + str(amount) + "兵"
 		skin.text(x, top + 85, w, title, 26, skin.WHITE)
-		if not skin.ui.info and item.value:
-			why = "只可复活阵亡武将" if k == 52 else "可选单人或全体" if b.live(0).size() > 1 else "恢复兵力"
 	else:
 		var label: String = item.note if item.note else effect(k)
 		var full: String = "成功率 " + item.rate

@@ -182,7 +182,7 @@ func fit():
 
 func scene_for(entry: Dictionary, fight) -> int:
 	# 救主三战使用独立编组。新野城内、长坂桥头不随九格搜索到的树木和河水换景。
-	# 仅决定远景，近水、近林和阵形仍读实际地形。
+	# 仅决定远景，水火、木石计和阵形仍读实际地形。
 	match fight.fixed:
 		Changban.WEST, Changban.EAST:
 			return CITY

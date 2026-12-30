@@ -115,6 +115,79 @@ func check_odds():
 	check(Feedback.control_pose({38:true, 39:true}) == 38, "叛离优先")
 
 
+func check_hints():
+	var b = field.fight
+	party.state.form = 0
+	party.state.level = 24
+	party.state.spent = 0
+	party.rest(true)
+	b.start(party, 28, 0, {"site": 0})
+	field.battle_root()
+	var u: Dictionary = b.sides[0][0]
+	var v: Dictionary = b.sides[1][0]
+	var rng: int = party.rng.state
+	var tp: int = b.available_tp()
+	# 复用 UI 的计策表、确认键和拒绝提示。地图标志与背景编号故意不同。
+	for water in [false, true]:
+		for stone in [false, true]:
+			b.near_water = water
+			b.near_trees = stone
+			for k in range(1, 16):
+				var allowed: bool = not water if k <= 5 else (water if k <= 10 else stone)
+				var msg := Guide.order_notice(b, k)
+				check(msg.is_empty() == allowed, "地形与选令一致 " + str(k))
+				if not allowed:
+					var expected := "不能用火" if k <= 5 else ("水域" if k <= 10 else "山地")
+					check(expected in msg and "两格" in msg, "地形说明 " + str(k))
+					check(Guide.summary(b, u, k).why == msg, "列表和确认同一原因")
+	check(Guide.effect(11) == "落木" and Guide.effect(12) == "流木", "木计名称")
+	b.near_trees = false
+	field.combat_magic()
+	check(field.current.extra.spells[2] == 13, "24级落石计")
+	choose(2)
+	check(field.current.id == "spell" and field.info == Guide.summary(b, u, 13).why, "落石提示与确认一致")
+	b.near_trees = true
+	choose(2)
+	check(field.current.id == "target" and field.current.extra.spell_id == 13, "临山可选人")
+	field.cancel_spell()
+	check(Guide.order_notice(b, 21) == "已经是散开阵", "散开不能误报地形")
+	b.buffs[1].form = 7
+	check(Guide.order_notice(b, 28) == "敌军已布背水阵", "临水时敌阵冲突")
+	b.buffs[1].form = 0
+	check(Guide.order_notice(b, 28).is_empty(), "临水可布背水阵")
+	b.near_water = false
+	check("水域" in Guide.order_notice(b, 28), "无水时说明背水条件")
+	b.buffs[0].form = 7
+	check(Guide.preview(b, u, 1, v).why == "背水阵禁用", "背水禁用火计")
+	check(Guide.preview(b, u, 13, v).value > 0., "背水允许落石")
+	b.buffs[0].form = 0
+	v.status[41] = true
+	check(Guide.preview(b, u, 41, v).note == "已失去城防", "嘲骂仅影响已失防的目标")
+	check(Guide.summary(b, u, 41).note == "", "单将失防不代表全军")
+	b.buffs[0][42] = true
+	check(Guide.summary(b, u, 41).note == "已失去城防", "伪退后全军失防")
+	b.buffs[0].erase(42)
+	v.status.erase(41)
+	v.hp = 1000
+	check(Guide.preview(b, u, 47, v).note == "损兵501", "陷井伤害含末尾加一")
+	b.buffs[1][31] = true
+	check(Guide.preview(b, u, 47, v).note == "损兵251", "减策影响陷井")
+	v.status[46] = true
+	check(Guide.preview(b, u, 47, v).note == "命中会反弹", "策返优先于损兵提示")
+	b.buffs[0][50] = true
+	check(Guide.summary(b, u, 50).note == "已经生效", "已施烟遁")
+	check(Guide.summary(b, u, 20).why == "在场武将已满兵", "全队满兵")
+	check(Guide.summary(b, u, 52).why == "没有阵亡武将", "无人可救")
+	v.hp = 0
+	check(Guide.summary(b, u, 42).why == "敌方首将已退场", "无选人计策按首将判定")
+	v.hp = 1000
+	check(party.rng.state == rng and b.available_tp() == tp and b.plans.is_empty(), "菜单不掷骰、不预扣")
+	party.state.form = 0
+	b.start(party, 3, 0, {"site": 2})
+	check(Guide.order_notice(b, 13) == "此战地形不支持落石计", "城内不能按野外找山")
+	check(Guide.order_notice(b, 28) == "此战地形不支持背水阵", "城内不按背景推断地形")
+
+
 func run():
 	AudioServer.set_bus_mute(0, true)
 	load_game()
@@ -124,6 +197,7 @@ func run():
 	field.encounters = false
 	check_recovery()
 	check_odds()
+	check_hints()
 	print("STRATEGY UI ", checks, " checks, ", failed, " failures")
 	app.queue_free()
 	await process_frame

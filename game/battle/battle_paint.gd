@@ -25,28 +25,6 @@ const TAUNT_INK := Color("ff9166")
 const WARD_INK := Color("87e9ff")
 const REFLECT_INK := Color("ffdf75")
 const RECOVERY_INK := Color("53ed82")
-const SPELL_HINTS := {
-	31: "减轻我军受到的计策伤害",
-	32: "免受敌军普通攻击",
-	33: "抵御敌方计策",
-	34: "解除计策影响",
-	35: "使敌将败退",
-	36: "令敌将暂时无法行动",
-	37: "扰乱敌军",
-	38: "使敌将叛离",
-	39: "阻止敌将行动",
-	41: "该武将失去城防加成",
-	42: "敌军全体失去城防加成",
-	43: "从野战中撤退",
-	44: "降低敌方谋略值",
-	46: "反弹敌方计策",
-	47: "削减敌将兵力",
-	48: "解除敌方阵型",
-	49: "抵御毒地",
-	50: "提高我军回避率",
-	51: "返回野外入口",
-	52: "复活一位武将，恢复 400 兵力"
-}
 const DialogueMetrics = preload("res://game/ui/dialogue_metrics.gd")
 const TextSpeed = preload("res://game/ui/text_speed.gd")
 const TermInk = preload("res://game/ui/term_ink.gd")
@@ -757,7 +735,9 @@ func _draw_battle_hint(menu: Dictionary, spells: bool, x: int, room: int) -> voi
 			var cost: int = army.spell(k).cost
 			text(x + 215, DOCK_Y + 39, 84, "消耗", 27, DIM)
 			text(x + 307, DOCK_Y + 39, 70, cost, 27, RED if cost > tp else WHITE, 2)
-			hint = combat_spell_hint(k, ui.chosen)
+			hint = Guide.order_notice(ui.fight, k)
+			if not hint:
+				hint = combat_spell_hint(k, ui.chosen)
 		else:
 			text(x + 204, DOCK_Y + 39, 173, menu.rows[menu.pos], 27, GOLD, 2)
 			if menu.extra.has("books") and menu.pos >= 4:
@@ -810,12 +790,13 @@ func combat_spell_hint(k: int, u: Dictionary) -> String:
 
 func spell_hint(k: int, u: Dictionary) -> String:
 	if k <= 15:
-		return ["火攻　水边无法使用", "水攻　只能在水边使用", "落石　需要附近有树林"][army.spell(k).kind]
+		var rule: String = Guide.TERRAIN_RULES[army.spell(k).kind] if ui.fight.on_world_map else ""
+		return Guide.effect(k) + ("　" + rule if rule else "")
 	if k <= 20:
 		return "恢复最多 %d 兵力" % (army.spell(k).power * maxi(u.strength, u.iq) / 256)
 	if k <= 30:
 		return "解除当前阵型" if k == 21 else "布阵需要五人"
-	return SPELL_HINTS.get(k, "")
+	return Guide.effect(k)
 
 
 func narration(b):

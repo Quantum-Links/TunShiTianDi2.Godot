@@ -5,6 +5,7 @@ const Records = preload("res://game/state/records.gd")
 const SavePaths = preload("res://game/state/save_paths.gd")
 const CrtLayer = preload("res://game/rendering/crt_layer.gd")
 const Battle = preload("res://game/battle/battle.gd")
+const Guide = preload("res://game/battle/strategy_guide.gd")
 const Painter = preload("res://game/ui/field_paint.gd")
 const FieldDialogue = preload("res://game/story/field_dialogue.gd")
 const EnemyBook = preload("res://game/state/enemy_book.gd")
@@ -2045,15 +2046,9 @@ func select_spell(k: int):
 		cancel_spell()
 		return
 	var f := army.spell(k)
-	var notice := fight.formation_notice(k)
+	var notice := Guide.order_notice(fight, k)
 	if notice:
 		alert(notice)
-	elif not fight.eligible(k):
-		alert("此处地形无法施展" + f.name)
-	elif not fight.enough_members(k, fight.live(0).size()):
-		alert("布阵需要五人")
-	elif f.cost > fight.available_tp():
-		alert("谋略值不足")
 	elif k == 30:
 		target("spell", k, 0)
 	elif f.kind == 4 or not f.target:
