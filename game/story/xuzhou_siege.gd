@@ -79,16 +79,12 @@ func opening():
 	start(Part.OPENING)
 	Fade.cover(self, 1.)
 	# 没有战前对白时原卡一直黑屏到两军淡入，不闪出空战场。
-	# 东征共用战号 127，阵前对白由该场的剧本给出，不查主线的战号表。
-	if not ui.wu.is_event(field.fight.fixed) and ui.campaign.battle_keys(field.fight.fixed, "opening").is_empty():
+	if ui.campaign.battle_keys(field.fight.fixed, "opening").is_empty():
 		field.open_battle()
 
 
 func track() -> int:
 	var g: int = field.fight.fixed
-	# 灭吴诸战共用一个组号，只有柴桑殿上的孙权战用决战曲。
-	if ui.wu.is_event(g):
-		return int(rules.chief) if ui.wu.wave == "06" else host.bgm.WU_BATTLE
 	if g in leaders:
 		return int(rules.chief)
 	if g >= 0:
@@ -96,7 +92,7 @@ func track() -> int:
 	return int(rules.officer if field.fight.sides[1][0].id < rules.troops else rules.patrol)
 
 
-func muster(inn := false, scripted_opening := -1):
+func muster(inn := false):
 	# $E11F 对所有已填的槽置 $80。追击中 $67B0 交回的兵力可能为零，
 	# 不会把下一名将领的报到截掉。只有相邻同编号才合为一条。
 	var b = field.fight
@@ -133,10 +129,7 @@ func muster(inn := false, scripted_opening := -1):
 	if patrol:
 		finish = appear[-1] + maxi(17, messages[-1].length() * 2 + 6)
 	clear_frame = finish + (4 if patrol else (int(row.clear) if row else 21))
-	if scripted_opening >= 0:
-		first_move = scripted_opening
-	else:
-		first_move = b.opening(b.rand(64)) if not b.ended else Battle.Opening.NORMAL
+	first_move = b.opening(b.rand(64)) if not b.ended else Battle.Opening.NORMAL
 	portrait_frame = -1
 	charge_frame = -1
 	rush_faces = Vector2i(-1, -1)

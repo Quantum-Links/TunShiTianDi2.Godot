@@ -263,11 +263,6 @@ func reset(host, e: Dictionary, priority := -1):
 			continue
 		spawn(host, id, point)
 	place_guest(host, e.code)
-	if host.front.wu.unlocked:
-		host.front.wu.residents.populate(e.code)
-		if host.front.wu.active:
-			host.front.wu.town.populate(e.code)
-			host.front.wu.quests.populate(e.code)
 	var story = host.front.campaign
 	if story.field and (Changban.Party.active(story.field.s) or story.Three.street_guest(story, e.code)):
 		sync_story(host, e.code)
@@ -325,16 +320,6 @@ func eligible(host, code: String, row: Dictionary, slot := -1, loaded: Dictionar
 
 
 func sync_story(host, code: String):
-	if host.front.wu.unlocked:
-		# 当地居民在入城时已安置。普通复谈和调查不重新摆放整条街。
-		place_guest(host, code)
-		if code == "9A":
-			host.front.wu.residents.attendants()
-		elif code == "47" and Rift.recruited(host.front.field.s.flags, 56):
-			host.front.wu.town.remove(300)
-		elif code == "3C" and host.front.field.s.flags.get("chen_returned", false):
-			host.front.wu.town.remove(250)
-		return
 	var pending: Dictionary = {}
 	var homes: Dictionary = {}
 	# 过场使用原人物记录和脚本坐标，优先于在同格候场的普通角色。

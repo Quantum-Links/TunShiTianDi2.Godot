@@ -15,7 +15,6 @@ const Names = preload("res://game/state/officer_names.gd")
 const EnemyAI = preload("res://game/battle/enemy_ai.gd")
 const JPCommands = preload("res://game/battle/jp_commands.gd")
 const FCRandom = preload("res://game/battle/fc_random.gd")
-const Regions = preload("res://game/wu/wu_regions.gd")
 const Patrol = preload("res://game/battle/field_patrol.gd")
 const Progress = preload("res://game/story/story_progress.gd")
 const RANDOM_ENCOUNTER := -1
@@ -55,7 +54,6 @@ var tactic := 0
 # $E5D0 切换的是战场背景。独立于本次命中、火计大小和数值计算的地形。
 var field_fire := false
 # 扩展战役可单独借用一条原版火攻规则，编组、增援和胜负条件仍按本战处理。
-var scripted_fire := -1
 var rain_summoned := false
 # 仅供战场演出读取。对白换了说话人后，施术光仍留在原先用书的阵位。
 var book_slot := -1
@@ -117,8 +115,6 @@ func soldier_chapter(slot_index: int) -> int:
 
 
 func patrol() -> Array:
-	if patrol_area.has("region"):
-		return Regions.patrol(army.db, patrol_area.region, army.rng.randi())
 	return Patrol.choose(
 		army.db,
 		combat_chapter(),
@@ -168,30 +164,13 @@ func unit(id: int, side: int, slot_index: int) -> Dictionary:
 	return fighter
 
 
-func start(party: Army, group: int, land: int, area: Dictionary = {}, wave: Dictionary = {}) -> void:
+func start(party: Army, group: int, land: int, area: Dictionary = {}) -> void:
 	patrol_area = area if group == RANDOM_ENCOUNTER else {}
 	_reset_battle(party, group, land)
-	# 追加战役只提供本场的敌将、阵形和环境。城防不能改动下一场共用的底表。
-	if wave.has("siege"):
-		city_siege = true
-		terrain = CITY_TERRAIN
-	# 殿内禁军和有准备的伏兵也有防守倍率，不改变其实际地形或攻城演出。
-	if wave.has("siege") or wave.has("defense"):
-		rules = rules.duplicate()
-		rules.siege = rules.siege.duplicate()
-		rules.siege[group] = rules.siege[wave.siege if city_siege else wave.defense]
-	if wave.has("fire"):
-		scripted_fire = wave.fire
-		field_fire = true
 	_deploy_allies(group)
-	_deploy_enemies(group, wave.get("units", []))
-	if wave.is_empty():
-		Changban.resume_fight(self)
-		_restore_pursuit_troops(group)
-	else:
-		near_water = wave.near_water
-		near_trees = wave.near_trees
-		set_form(1, wave.form)
+	_deploy_enemies(group)
+	Changban.resume_fight(self)
+	_restore_pursuit_troops(group)
 	# 赤壁、追击回合末还有剧情，残兵为零也要让过场继续。
 	if live(1).is_empty() and group != 29:
 		ended = "win"
@@ -218,7 +197,6 @@ func _reset_battle(party: Army, group: int, land: int) -> void:
 	city_siege = group >= 0 and terrain == CITY_TERRAIN and not duel()
 	# $E2A1 葫芦谷等战斗装载时已执行火场切换。
 	field_fire = terrain == 5 or group in [0x5f, 0x70, 0x75]
-	scripted_fire = -1
 	rain_summoned = false
 	book_slot = -1
 	scenery_page = {}
@@ -263,25 +241,16 @@ func _deploy_allies(group: int) -> void:
 		ended = "lose"
 
 
-func _deploy_enemies(group: int, roster: Array) -> void:
-	var enemies: Array = roster
-	if roster.is_empty():
-		if group in Changban.FOES and Changban.active(army.state):
-			enemies = Changban.FOES[group]
-		else:
-			enemies = patrol() if group < 0 else army.db.battles[group]
-	for entry in enemies:
-		var id: int = entry.id if entry is Dictionary else entry
+func _deploy_enemies(group: int) -> void:
+	var enemies: Array
+	if group in Changban.FOES and Changban.active(army.state):
+		enemies = Changban.FOES[group]
+	else:
+		enemies = patrol() if group < 0 else army.db.battles[group]
+	for id in enemies:
 		if not id:
 			continue
 		var enemy := unit(id, 1, sides[1].size())
-		if entry is Dictionary:
-			enemy.merge(entry, true)
-			# 剧情武将可以借用动作，武器、防具与宝物仍按本人实际配备结算。
-			if entry.has("gear"):
-				enemy.weaponId = enemy.gear[0]
-				enemy.weapon = army.item(enemy.weaponId).type
-				enemy.merge(army.equipped_stats(enemy, enemy.gear), true)
 		# 保留原战位顺序，追击战按槽位交接残兵。古城 16 号事件由地图对白处理。
 		sides[1].append(enemy)
 		# $28:970C 清空五个敌军谋略槽。神将、追击、樊城、诱敌和赵范伏击皆如此。
@@ -1205,10 +1174,9 @@ func use_bag(user: Dictionary, selected: Dictionary, item_id: int) -> String:
 
 # $9FE2 → $A37A，按战役表逐阵位结算回合末火攻。葫芦谷的降雨会终止火攻。
 func round_fire() -> bool:
-	var fire_group := fixed if scripted_fire < 0 else scripted_fire
-	if not jp.fire.has(str(fire_group)):
+	if not jp.fire.has(str(fixed)):
 		return false
-	if (fixed == 0x70 or scripted_fire >= 0) and not field_fire:
+	if fixed == 0x70 and not field_fire:
 		return false
 	if fire_round != round_no:
 		fire_round = round_no
@@ -1219,7 +1187,7 @@ func round_fire() -> bool:
 			playback.expired(self)
 			message = playback.pages.back()[1]
 			return true
-	var entry: Array = jp.fire[str(fire_group)]
+	var entry: Array = jp.fire[str(fixed)]
 	var side: int = entry[1]
 	var k: int = entry[2]
 	# 两版 $8030 的八场火攻都逐阵位扫描，每击后先查胜负，再轮到下一人。
@@ -1232,8 +1200,7 @@ func round_fire() -> bool:
 		cue = 0x30
 		large_fire = true  # $A009 固定取 2 号大火，王植和刘巴也一样。
 		# $9FE0 已经递增 $7D。$A37A 规定受击方，$A464 以智力 255 逐人取数。
-		# 夷陵的火是陆逊放的。即使最后行动的是我方，也应按我方的减策和阵法结算。
-		var source := 1 - side if scripted_fire >= 0 else last_action_side
+		var source := last_action_side
 		var defense: Dictionary = buffs[1 - source]
 		var loss := tactical_damage(k, 255, rand(16), buffs[source].form, defense.form, 1, defense.has(31))
 		set_hp(target, target.hp - final_loss(source, loss - 1, true), true)

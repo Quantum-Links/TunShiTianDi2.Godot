@@ -276,7 +276,6 @@ func can_stop() -> bool:
 		and not c.ferry.canal.riding
 		and not c.ferry.canal.gathering
 		and not f.combat
-		and not ui.wu.active
 		and not f.s.order.is_empty()
 	)
 

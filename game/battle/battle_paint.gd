@@ -293,16 +293,13 @@ func _draw_side(view: BattleFrame, side: int, chosen: Dictionary, target: Dictio
 			victory_pose if cheering else 4 + view.tick,
 			attacker,
 			-1 if standing else unit.id,
-			not enemy if cheering else (view.scene and siege.turned(slot)),
-			unit.get("wu_shadow", false)
+			not enemy if cheering else (view.scene and siege.turned(slot))
 		)
 		if p.id == "target":
 			_draw_target_marker(unit, target, side, x, y, standing)
 
 
 func _unit_sheet(unit: Dictionary) -> Dictionary:
-	if unit.has("wu_id"):
-		return ui.ui.wu.cast.sheet(unit.wu_id)
 	if unit.id == Rift.LIN:
 		return ui.host.people.rift_sheet(ui.host)
 	return army.sheet(unit.id)
@@ -435,9 +432,7 @@ func _draw_unit_status(
 	if unit.battle_label:
 		var color := GOLD if view.inspecting and selected else (WHITE if standing else DIM)
 		var center: int = y + 24 - ui.ui.battlefield.head_extra / 2
-		battle_label(
-			label_x, center, unit.battle_label, 32 if unit.get("wu_shadow", false) else 36, color, align, room
-		)
+		battle_label(label_x, center, unit.battle_label, 36, color, align, room)
 	var digits := str(hp)
 	battle_label(label_x, y + 61 + stage.foot_gap, digits, 30 if ui.pixel else 27, WHITE, align, room)
 	var ink: int = (0x21 if enemy else 0x25) + view.tier
@@ -541,9 +536,7 @@ func _draw_battle_panel(view: BattleFrame, chosen: Dictionary, target: Dictionar
 
 func unit_face(x: float, y: float, unit: Dictionary, edge: float, framed := true):
 	var tex: Texture2D
-	if unit.has("wu_id"):
-		tex = ui.ui.wu.cast.portrait(unit.wu_id)
-	elif unit.id == Rift.LIN:
+	if unit.id == Rift.LIN:
 		tex = ui.host.people.portrait(unit.id)
 	else:
 		tex = army.face(unit.id)

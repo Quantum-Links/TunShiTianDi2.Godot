@@ -5,7 +5,6 @@ const March = preload("res://game/world/field_march.gd")
 const NORTH := Vector2i(10, 4)
 const SOUTH := Vector2i(58, 58)
 var active := false
-var open_sea := false
 var riding := false
 var moored := Vector2.ZERO
 var orientation := Vector2.DOWN
@@ -13,16 +12,12 @@ var gathering := 0
 var clock := 0.
 
 
-func reset(code: String, free := false):
-	open_sea = free and code in ["00", "01"]
-	active = open_sea or code == "27"
+func reset(code: String):
+	active = code == "27"
 	riding = false
 	gathering = 0
 	clock = 0.
-	if open_sea:
-		moored = Vector2(280.5, 90.5) * 16.
-		orientation = Vector2.UP
-	elif active:
+	if active:
 		dock(false)
 
 
@@ -37,9 +32,6 @@ func can_enter(point: Vector2, ground: int) -> bool:
 
 func disembark(host, d: Vector2):
 	moored = host.pos
-	if open_sea:
-		host.front.field.s.flags.moored = [int(moored.x / 16), int(moored.y / 16)]
-		host.bgm.set_aboard(false)
 	riding = false
 	host.form_up(d, true)
 
@@ -65,8 +57,6 @@ func advance(host, dt: float):
 				host.begin_party_step(host.pos)
 			else:
 				riding = true
-				if open_sea:
-					host.bgm.set_aboard(true)
 				host.form_up(host.facing[0], true)
 				host.front.field.s.steps = 0
 				host.front.change(host.front.Mode.FIELD)
@@ -79,13 +69,6 @@ func save_data() -> Array:
 
 func restore(host, row):
 	# 在水上保存时从脚下恢复船；陆地上的记录另存泊位，包含可停靠的中央小岛。
-	if open_sea:
-		host.sync_world_view()
-		riding = host.tile_flag(Vector2i(host.pos / 16.)) == 10
-		if riding:
-			moored = host.pos
-			host.bgm.set_aboard(true)
-		return
 	dock(host.pos.y >= 59 * 16.)
 	if row is Array and row.size() == 3 and row[0] is int and row[1] is int and row[2] in [-1, 1]:
 		var q := Vector2i(row[0], row[1])

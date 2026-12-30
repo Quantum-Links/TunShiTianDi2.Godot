@@ -45,7 +45,7 @@ static func record(fight, place: String):
 	var seen := {}
 	var recent := []
 	for u in fight.sides[1]:
-		if u.has("wu_id") or not named(u.id) or u.max_hp <= 0 or u.title.is_empty() or seen.has(u.title):
+		if not named(u.id) or u.max_hp <= 0 or u.title.is_empty() or seen.has(u.title):
 			continue
 		seen[u.title] = true
 		var wins := 1

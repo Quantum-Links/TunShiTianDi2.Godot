@@ -6,7 +6,6 @@ const ORDER = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 var inputs := 0
 var completed := 0
 var entered := {}
-var postgame := false
 
 
 func quantity(k: int) -> int:
@@ -98,8 +97,6 @@ func examine(r: Dictionary):
 	check(f.s.get("dropped", []) == [label, loose] and quantity(loose) == other, "ground stays " + label)
 	if r.kind == "chests":
 		check(app.grid.get_pixelv(cell()).r8 == 1, "chest opened " + label)
-	if postgame and label == "70,2191":
-		app.facing[0] = Vector2.LEFT
 	var received := quantity(k)
 	gold = f.s.gold
 	check(f.investigate(), "search again " + label)
@@ -113,12 +110,6 @@ func examine(r: Dictionary):
 		quantity(k) == received and quantity(loose) == other + 1 and f.s.gold == gold and not ui.busy(),
 		"no duplicate " + label
 	)
-	if postgame and label == "70,2191":
-		check(f.s.found.has("69,2191"), "inspect the cliff after picking up loose gear")
-		var blades := quantity(34)
-		f.investigate()
-		pages()
-		check(quantity(34) == blades, "cliff chest only once")
 	completed += 1
 	entered[r.code] = true
 	print("PICK ", label, " ", r.code, " ", r.x, ",", r.y, " item=", k, " inputs=", inputs)
@@ -195,13 +186,7 @@ func run():
 			"pass_burned": true
 		}
 	)
-	postgame = "--postgame" in OS.get_cmdline_user_args()
-	if postgame:
-		f.s.flags.merge(
-			{"end_done": true, "wu": ui.wu.Stage.START.duplicate(true), "bagua_done": true, "wine_given": true},
-			true
-		)
-	c.set_stage(Step.COMPLETE if postgame else Step.LAST)
+	c.set_stage(Step.LAST)
 	topup()
 	app.noclip = false
 	var rows = JSON.parse_string(FileAccess.get_file_as_string(PLANS))
@@ -219,7 +204,7 @@ func run():
 		if ui.busy() or failures >= 18:
 			break
 	check(other == ["186,423", "69,2191", "385,927"], "single boat and two isolated originals " + str(other))
-	check(completed == 218 and f.s.found.size() == 218 + int(postgame), "walked all " + str(completed))
+	check(completed == 218 and f.s.found.size() == 218, "walked all " + str(completed))
 	print(
 		"TREASURE ROUTES ",
 		completed,

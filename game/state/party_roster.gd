@@ -276,10 +276,9 @@ func sync_story():
 		next.remove_at(index if index >= 0 else next.size() - 1)
 	arrange(next, false)
 	# 读档也走这里，连同已在预备队的留守武将一起处理。清空实物后重复同步不会补发。
-	if not s.flags.has("wu"):
-		for id in s.reserve:
-			if Rules.long_post(s, id):
-				_return_gear(id)
+	for id in s.reserve:
+		if Rules.long_post(s, id):
+			_return_gear(id)
 
 
 func restore_story():

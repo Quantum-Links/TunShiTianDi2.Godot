@@ -1,6 +1,5 @@
 extends RefCounted
 ## 先写临时文件，复读验证，再替换。按地图编号存回程栈，地图目录重新排序后也可读。
-const Wu = preload("res://game/wu/wu_stages.gd")
 const Army = preload("res://game/state/army.gd")
 const EnemyBook = preload("res://game/state/enemy_book.gd")
 const Migration = preload("res://game/state/save_migration.gd")
@@ -247,7 +246,6 @@ func valid(record) -> bool:
 		return false
 	return (
 		_valid_members(state, record.at[0])
-		and Wu.valid(state)
 		and RescueParty.valid(state, record.at[0])
 		and _valid_detached_gear(state.flags)
 		and _valid_allies(state.get("ally_book", {}))
@@ -558,9 +556,17 @@ func has_saves() -> bool:
 	return SavePaths.has_saves(folder)
 
 
+# 共用主线存档目录。识别其他版本的东征记录，避免回退到同槽的主线备份。
+static func expedition_record(record: Dictionary) -> bool:
+	return not record.is_empty() and record.state.flags.has("wu")
+
+
 func write(slot: int) -> bool:
 	save_error = "当前位置无法存档"
 	if slot < 1 or slot > COUNT or host.grid == null or host.pos != host.dest or host.fly:
+		return false
+	if army.state.flags.has("wu") or expedition_record(_verified_slot(slot)):
+		save_error = "东征记录请保留，另选存档位"
 		return false
 	var record := snapshot()
 	save_error = "存档数据校验失败"
@@ -615,10 +621,9 @@ func erase(slot: int) -> bool:
 
 func restore(slot: int) -> bool:
 	var record := read(slot)
-	if record.is_empty() or not Migration.prepare_route(host, record):
+	if record.is_empty() or expedition_record(record) or not Migration.prepare_route(host, record):
 		return false
 
-	host.front.wu.reset_visit()
 	_restore_army(record.state)
 	var story = host.front.campaign
 	var old_stage: int = army.state.flags.get("chapter_two", -1)

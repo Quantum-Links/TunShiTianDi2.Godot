@@ -237,7 +237,7 @@ const Progress = preload("res://game/story/story_progress.gd")
 
 func chapter_label(state: Dictionary) -> String:
 	if state.flags.has("wu"):
-		return "平定江东" if state.flags.wu.has("06") else "东征"
+		return "东征档"
 	var n: int = clampi(state.chapter, 1, 6) - 1
 	if n == 0 and not state.flags.has(Progress.STAGES[n]):
 		return "自由探索"
@@ -508,9 +508,6 @@ func _draw_book_header(unit: Dictionary) -> void:
 			text(846, 173, 307, "上次战胜于" + unit.defeated.place, 24, DIM, 2)
 		else:
 			text(774, 173, 379, unit.level, 26, WHITE, 2)
-	elif unit.has("wu_id"):
-		text(644, 173, 128, "兵器", 24, DIM)
-		text(774, 173, 379, army.item(unit.gear[0]).name, 26, WHITE, 2)
 	else:
 		text(913, 119, 240, "战胜 %d 次" % unit.wins, 26, DIM, 2)
 		text(644, 173, 128, "最近战胜", 24, DIM)
@@ -533,13 +530,6 @@ func _draw_book_stats(unit: Dictionary) -> void:
 
 
 func _draw_book_skills(unit: Dictionary) -> void:
-	# 东征记录跨战役汇总，保留全部计策。主线按装备与战绩展示最近一战。
-	if unit.has("wu_id"):
-		if unit.skills.is_empty():
-			text(466, 521, 687, "未习得计策", 25, DIM, 1)
-		for i in unit.skills.size():
-			text(466 + (i % 4) * 171, 492 + (i / 4) * 54, 170, army.spell(unit.skills[i]).name, 25, WHITE, 1)
-		return
 	var raw: Dictionary = army.officer(unit.id)
 	text(466, 487, 68, "武器", 26, DIM)
 	text(542, 487, 175, army.item(unit.gear[0]).name if unit.gear[0] else "无", 27)
@@ -614,7 +604,6 @@ func detail(id: int, unit := {}):
 	var height: float = ui.get_viewport_rect().size.y / ui.get_global_transform().get_scale().y
 	row_spacing = clampf(height / 720., 1., 1.5)
 	var enemy: bool = not unit.is_empty() and unit.side == 1
-	# 地方巡兵与东征将领沿用原动作，兵器类别和计策以出战时的配置为准。
 	var raw: Dictionary = unit if enemy and unit.has("enemyMagic") and unit.has("weapon") else army.officer(id)
 	var stats: Dictionary = army.stats(id) if unit.is_empty() else unit
 	var hp: int = unit.hp if not unit.is_empty() else army.member(id).hp
@@ -622,15 +611,12 @@ func detail(id: int, unit := {}):
 	frame(79, 43, 336, 326)
 	frame(431, 43, 380, 326)
 	frame(825, 43, 375, 326)
-	if unit.has("wu_id"):
-		unit_face(100, 64, unit, 140, false)
-	else:
-		face(100, 64, id, 140, false, enemy)
+	face(100, 64, id, 140, false, enemy)
 	text(252, 96, 150, unit.get("title", army.who(id)), 30, GOLD, 1)
 	var subtitle: String = "敌军" if enemy else "历练 %d" % s.level
 	var collected: bool = p.id == "enemy_detail"
 	if collected:
-		subtitle = "东征" if unit.has("wu_id") else (chapter_number(unit.chapter) if enemy else "历练 %d" % unit.level)
+		subtitle = chapter_number(unit.chapter) if enemy else "历练 %d" % unit.level
 	elif enemy and p.id == "inspect":
 		subtitle = "敌军 %d/%d" % [p.pos + 1, p.rows.size()]
 	text(261, 169, 124, subtitle, 26, WHITE, 1)

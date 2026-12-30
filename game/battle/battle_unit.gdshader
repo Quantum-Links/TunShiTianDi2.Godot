@@ -6,7 +6,6 @@ uniform sampler2D costume : source_color, filter_nearest, repeat_disable;
 uniform sampler2D silhouette : filter_linear, repeat_disable;
 uniform float fire_light = 0.;
 uniform float wind_light = 0.;
-uniform bool apparition = false;
 uniform float facing;
 uniform int pose;
 uniform sampler2D attack_sheet : source_color, filter_nearest, repeat_disable;
@@ -72,6 +71,5 @@ void fragment() {
 		ink.rgb+=vec3(.38,.18,.048)*rim*fire_light;
 		ink.rgb+=vec3(.08,.20,.29)*rim*wind_light;
 	}
-	if(apparition) ink.a*=.68;
 	COLOR=ink;
 }

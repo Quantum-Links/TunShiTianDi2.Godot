@@ -584,7 +584,7 @@ func open_map(
 		# $F2D4 → $BD00 切图、离开迷宫或读档时重新累计，不清除杀毒计和烟遁计。
 		# 只重绘宝箱与机关页时保留累计步数。
 		front.field.s.steps = 0
-		front.campaign.ferry.canal.reset(entry.code, front.wu.unlocked)
+		front.campaign.ferry.canal.reset(entry.code)
 		# 通关档会保留洛阳住宿标记。终曲只贯穿最后一次朝见和演职员表。
 		var flags: Dictionary = front.field.s.flags
 		bgm.finale = front.mode == front.Mode.ENDING or (
@@ -720,14 +720,11 @@ func _place_at_entrance(entry: Dictionary, keep_trail: bool, priority: int) -> v
 
 
 # 原版跨海航线把船从 (425,148) 移到 (58,336)，两端沿用同一套存档坐标。
-# 通关后大陆西南水域也能通船，同坐标由航行时所在的海域区分。
 const YAMATAI_AREA := Rect2i(0, 255, 128, 105)
 
 
 func sync_world_view():
 	var island := YAMATAI_AREA.has_point(Vector2i((pos / 16.).floor()))
-	if front.campaign.ferry.canal.open_sea:
-		island = front.field.s.flags.get("overseas", false)
 	if island == island_view:
 		return
 	island_view = island
@@ -880,8 +877,6 @@ func _draw_story_objects(code: String, use_stage: bool, origin: Vector2, scale_f
 			story.ferry.display(self, returning, use_stage, origin, scale_factor)
 		else:
 			story.ferry.hide()
-	if front.wu.unlocked:
-		front.wu.voyage.display(use_stage, origin, scale_factor)
 	tomb.display(self, code, use_stage, origin, scale_factor)
 
 
@@ -1086,8 +1081,6 @@ func animate_dialogue(dt: float):
 
 
 func _process(dt):
-	if front.wu.town.rain:
-		front.wu.town.update_rain(dt)
 	if grid and front.mode in [front.Mode.FIELD, front.Mode.TALK, front.Mode.COMMAND]:
 		front.field.count_time(dt)
 	if front.busy():
@@ -1353,9 +1346,7 @@ func try_step(point: Vector2, direction: Vector2, passable: bool):
 
 
 func tile_flag(cell: Vector2i) -> int:
-	# 通关后船能驶到原航线以外。远处补齐的山岸按画面通行，避免船从陆地上穿过去。
-	var surface: Image = visual_grid if front.campaign.ferry.canal.open_sea else grid
-	return surface.get_pixelv(cell).g8 if Rect2i(Vector2i.ZERO, surface.get_size()).has_point(cell) else -1
+	return grid.get_pixelv(cell).g8 if Rect2i(Vector2i.ZERO, grid.get_size()).has_point(cell) else -1
 
 
 # $95C2 查事件 $74、当前格和朝向。北门始终能退回五丈原。南边石墙及其后的
@@ -1366,7 +1357,7 @@ func _stone_path(cell: Vector2i, d: Vector2) -> bool:
 	if cell.y < STONE_EXIT.y:
 		return true
 	return (
-		(d == Vector2.DOWN or front.wu.unlocked)
+		d == Vector2.DOWN
 		and (cell == STONE_EXIT or cell == STONE_EXIT + Vector2i.DOWN)
 		and front.field.s.flags.get("bagua_done", false)
 	)
@@ -1382,24 +1373,20 @@ func start_step(d: Vector2):
 	var key := cell + Vector2i(origin[0], origin[1])
 	var flag := tile_flag(cell)
 	var link: Array = doors.get(key, [])
-	var other_map: bool = front.campaign.ferry.canal.open_sea and island_view != YAMATAI_AREA.has_point(cell)
-	if other_map:
-		# 邪马台和大陆西南共用坐标，不能触发另一张图的入口。
-		link = []
 	# 同一格的新野有三张不同阶段的门表，按当前章选择。
 	if key == Vector2i(233, 1160) and front.campaign.step >= 0 and front.campaign.middle_xinye():
 		link = [233, 1160, "3C", 24, 43, 0] if front.campaign.late_xinye() else [233, 1160, "3B", 15, 28, 0]
 	# 邻图也可能共用边界坐标，越界只允许明确的传送记录。
 	if flag == -1 and !link.is_empty() and int(link[5]) == 0:
 		link = []
-	if not other_map and link.is_empty() and flag == 8:
+	if link.is_empty() and flag == 8:
 		link = doors.get(key - Vector2i.RIGHT, [])
 	# 大地图的普通陆地不能触发双向传送。旧门表在柴桑渡南侧的路和草地上仍有两个营地入口。
 	if not link.is_empty() and index < 2 and int(link[5]) == 1 and flag >= 0 and flag < 8:
 		link = []
 	# 日版 $BD49–$BD68 只跳过廖化森林入口的传送。交酒并答应救人前，这格仍能经过。
 	if key == Vector2i(169, 1179) and front.campaign.step >= 0:
-		if not front.wu.unlocked and (front.campaign.chapter < 6 or not front.field.s.flags.get("wine_given", false)):
+		if front.campaign.chapter < 6 or not front.field.s.flags.get("wine_given", false):
 			link = []
 	facing[0] = d
 	if front.campaign.before_step(cell, d, link):
@@ -1408,7 +1395,7 @@ func start_step(d: Vector2):
 	if canal.can_enter(q, flag):
 		try_step(q, d, true)
 		return
-	if canal.riding and flag >= 0 and (flag < 8 or (canal.open_sea and not link.is_empty())) and not people.occupied(q):
+	if canal.riding and flag >= 0 and flag < 8 and not people.occupied(q):
 		canal.disembark(self, d)
 	if maps[index].code == "67" and front.campaign.step >= 0:
 		if not _stone_path(cell, d):
@@ -1486,7 +1473,7 @@ func backtrack():
 		if town == "1B":
 			# $ABE1 未得到胡班放行时只退回南面。$A658 家书改回关口格。
 			back = Vector2i(279, 108 if story.chapter > 2 or story.step >= story.Two.Step.QIN_QI else 109)
-		if story.chapter == 6 and not front.wu.unlocked:
+		if story.chapter == 6:
 			if town == "9C" and story.step == story.Six.Step.SHU and not flags.get("ma_done", false):
 				back.y = 124
 			if town == "82" and not flags.get("bo_done", false):

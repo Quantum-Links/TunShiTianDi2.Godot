@@ -105,9 +105,6 @@ static func stationed(s: Dictionary, id: int) -> bool:
 	if f.has("pursuit") or f.has("vanguard") or f.has("changban"):
 		return id not in s.order
 	var stage: int = f.get("chapter_six", -1)
-	# 魏平后关张、关兴已回洛阳。东征可在普通编成所请他们同行。
-	if id in [2, 3, 4] and f.has("wu"):
-		return false
 	if id == 7:
 		return (
 			(s.chapter >= 4 and not f.get("chen_returned", false))
@@ -135,8 +132,6 @@ static func locked(s: Dictionary, id: int) -> bool:
 	# $918A / $9285 禁止手动离队的武将，另含当前剧情的同行者。
 	if ambush(s) or s.flags.has("pursuit") or s.flags.has("vanguard") or s.flags.has("changban"):
 		return true
-	if s.flags.has("wu") and id in [2, 3, 4]:
-		return false
 	# 涪水会合后重新应邀的庞统不再占入蜀军师的固定席位。
 	if id == int(office.special):
 		return not Rift.recruited(s.flags, id)

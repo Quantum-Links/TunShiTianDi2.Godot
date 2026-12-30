@@ -119,16 +119,25 @@ func check_saves(clerk: int, folder: String):
 	var turn: int = app.sfx._turn
 	check(field.records.write(15) and app.sfx._turn == turn, "storage alone stays silent")
 
-	# 东征只写普通记录。非法战役状态和其他坏数据一样整笔拒绝，不能播存档成功音。
+	# 其他分支的东征档在主线版中不可覆盖，拒绝时也不应播放保存成功音。
 	field.s.chapter = 6
 	field.s.flags = {"chapter_six": ui.campaign.Six.Step.COMPLETE, "end_done": true, "wu": {}}
 	field.current.pos = 13
 	expect_sound(key.bind(KEY_Z), app.sfx.CONFIRM, "invalid campaign save")
 	check(not field.records.exists(14) and field.info == field.records.save_error, "no partial save")
-	field.s.flags.wu = ui.wu.Stage.START.duplicate(true)
-	expect_sound(key.bind(KEY_Z), app.sfx.SAVE, "ordinary save with postgame flags")
+	field.s.flags.erase("wu")
+	expect_sound(key.bind(KEY_Z), app.sfx.SAVE, "ordinary clear save")
 	var saved: Dictionary = field.records.read(14)
-	check(saved.get("state", {}).get("flags", {}).get("wu", {}) == field.s.flags.wu, "one record")
+	check(saved.state.flags.end_done and not saved.state.flags.has("wu"), "main story only")
+	var file: String = field.records.path(14)
+	check(field.records.write_document(file + ".bak", saved), "ordinary backup")
+	saved.state.flags.wu = {"intel": 0, "water": 0, "clues": 0, "seen": []}
+	check(field.records.write_document(file, saved), "foreign campaign file")
+	var hash_before := FileAccess.get_sha256(file)
+	field.refresh_slots()
+	check(field.Records.expedition_record(field.slots[13]), "identify foreign slot without loading backup")
+	check(not field.records.restore(14) and not field.s.flags.has("wu"), "no campaign import")
+	check(not field.records.write(14) and FileAccess.get_sha256(file) == hash_before, "preserve other edition")
 
 
 func run():

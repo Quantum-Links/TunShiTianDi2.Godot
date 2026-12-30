@@ -155,7 +155,7 @@ func play_sounds(stage, b, fx):
 		if b.cue != fx.FIRE:
 			fx.play(fx.FIRE)
 		fx.drum_accent(true)
-	if (b.rain_summoned or stage.scenario == "07B") and not heard.has("rain"):
+	if b.rain_summoned and not heard.has("rain"):
 		heard.rain = true
 		fx.play(fx.WATER)
 	if b.rain_summoned and not b.field_fire and not heard.has("douse"):

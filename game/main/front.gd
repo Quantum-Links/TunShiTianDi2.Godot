@@ -18,7 +18,6 @@ enum Mode {
 }
 const Ending = preload("res://game/story/ending.gd")
 var ending: Ending
-var wu := preload("res://game/wu/wu_runtime.gd").new()
 var shade := ColorRect.new()
 var shade_tween: Tween
 var pending_field_key := 0
@@ -135,7 +134,6 @@ func setup_story():
 	ending.setup(self)
 	add_child(siege)
 	siege.setup(self)
-	wu.setup(self)
 	refresh_language()
 	change(Mode.FIELD)
 
@@ -488,9 +486,6 @@ func show_caption(line: String):
 
 func show_page():
 	dialogue_hold.new_page()
-	if wu.speaking:
-		wu.present_page()
-		return
 	var line := pages[page].trim_prefix("：")
 	var speaker := talking
 	var colon := line.find("：")
@@ -573,9 +568,7 @@ func end_talk():
 	host.gate_delay = .1
 	host.sfx.play(Effects.CURSOR)
 	change(Mode.FIELD)
-	if wu.speaking:
-		wu.after_talk()
-	elif campaign.dialogue:
+	if campaign.dialogue:
 		campaign.resume_dialogue()
 	if mode != Mode.TALK:
 		dialogue_hold.reset()

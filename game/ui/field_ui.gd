@@ -614,7 +614,6 @@ func dispatch(i: int):
 func open_enemy_book():
 	start(true)
 	var entries: Array = records.shared.collection(records, host.grid != null)
-	ui.wu.add_to_book(entries)
 	show_book("图鉴", entries, open_enemy_detail)
 	if records.shared.dirty:
 		alert("图鉴暂未保存，请检查存档目录")
@@ -628,7 +627,7 @@ func show_book(title: String, entries: Array, select_entry: Callable, extra := {
 		if unit.is_empty():
 			rows.append("？？？")
 		else:
-			rows.append(unit.name if unit.has("wu_id") else army.who(unit.id))
+			rows.append(army.who(unit.id))
 			positions.append(i)
 	go("enemy_book", title, rows, select_entry, extra.merged({"units": entries, "positions": positions}))
 
@@ -644,7 +643,7 @@ func open_enemy_detail(i: int):
 	go(
 		"enemy_detail",
 		"武将详情",
-		units.map(func(u): return u.name if u.has("wu_id") else army.who(u.id)),
+		units.map(func(u): return army.who(u.id)),
 		func(_i): back(),
 		{"units": units, "positions": positions},
 		selected
@@ -946,6 +945,9 @@ func record_panel(save: bool, from_home := false) -> void:
 # 菜单行从 0 开始，磁盘槽位从 1 开始。
 func _select_save_slot(index: int) -> void:
 	var slot := index + 1
+	if Records.expedition_record(slots[index]):
+		alert("东征记录请保留，另选存档位")
+		return
 	if records.exists(slot):
 		host.sfx.play(host.sfx.CONFIRM)
 		confirm_save("覆盖第 %02d 份记录？" % slot, save_now.bind(slot))
@@ -960,6 +962,9 @@ func _select_load_slot(index: int) -> void:
 	var record: Dictionary = slots[index]
 	if record.is_empty():
 		alert("记录损坏" if records.exists(slot) else "空记录")
+		return
+	if Records.expedition_record(record):
+		alert("请用含东征的版本读取此档")
 		return
 	# 确认框打开时优先准备玩家实际选择的地图。南北两页共享同一张大地图。
 	var target: Dictionary = host.maps[host.by_code[record.at[0]]]
@@ -988,7 +993,6 @@ func _load_slot(slot: int) -> void:
 	save_prefs()
 	home_load = false
 	close()
-	ui.wu.from_slot()
 
 
 func confirm_save(question: String, action: Callable, label := "确定"):
@@ -1176,16 +1180,9 @@ func held(index: int, devices: Array) -> bool:
 	return false
 
 
-const Regions = preload("res://game/wu/wu_regions.gd")
-
-
 func town_data() -> Dictionary:
 	var site: int = host.people.town
-	if ui.wu.unlocked and ui.campaign.code in ui.wu.residents.TRADERS:
-		site = int(host.maps[host.index].source)
 	var town: Dictionary = army.db.town[site]
-	if ui.wu.unlocked:
-		town = Regions.market(town, site)
 	if not town.inn and not town.goal and not town.goods and not town.arms:
 		return army.db.town[2]
 	return town
@@ -1510,8 +1507,6 @@ func office_reply(event: String, id := 0):
 
 func transfer_officer(id: int, joining: bool):
 	ui.campaign.roster.transfer(id, joining)
-	if ui.wu.unlocked and ui.campaign.code == "9A":
-		ui.wu.residents.attendants()
 	update_walk()
 
 
@@ -1710,18 +1705,15 @@ func begin_combat(group: int, from_inn := false):
 	result_at_front = false
 	rush = false
 	stopping_rush = false
-	var scene: int = ui.wu.deploy() if ui.wu.is_event(group) else _deploy_local(group)
+	var scene := _deploy_local(group)
 	fight.xp_mult = xp_mult
 	fight.gold_mult = gold_mult
-	var event: String = ui.wu.wave if ui.wu.is_event(group) else ""
-	if event == "04" and ui.wu.progress.has("wind"):
-		event = ""
-	ui.battlefield.present(host, scene, event)
+	ui.battlefield.present(host, scene)
 	if from_inn:
 		fight.field_fire = true
 		go("inn_battle", "", [], Callable())
 		return
-	if entering or ui.wu.is_event(group) or ui.campaign.is_siege(group):
+	if entering or ui.campaign.is_siege(group):
 		ui.siege.opening()
 	else:
 		open_battle()
@@ -1741,14 +1733,6 @@ func _deploy_local(group: int) -> int:
 	var area := {
 		"site": e.source, "cell": at + Vector2i(e.origin[0], e.origin[1]), "land": land, "tile": tiles[4]
 	}
-	var sailing: bool = ui.campaign.ferry.canal.riding
-	if group == Battle.RANDOM_ENCOUNTER and ui.wu.unlocked:
-		var source := at
-		if not host.history.is_empty() and host.history[0][0] < 2:
-			source = Vector2i(host.history[0][1] / 16.)
-		area.region = Regions.region(source, s.flags.get("overseas", false), sailing)
-		if sailing:
-			forced = 3
 	fight.start(army, group, forced if forced else land, area)
 	for y in range(-2, 3):
 		for x in range(-2, 3):
@@ -1788,13 +1772,13 @@ func open_battle():
 				end_combat()
 		)
 		return
-	var lines: Array = ui.wu.opening_lines() if ui.wu.is_event(fight.fixed) else ui.campaign.battle_lines(fight.fixed, "opening")
+	var lines: Array = ui.campaign.battle_lines(fight.fixed, "opening")
 	show_battle_lines("opening", lines, deploy_units)
 
 
 func deploy_units():
 	if ui.siege.part == ui.siege.Part.OPENING:
-		ui.siege.muster(false, ui.wu.first_move() if ui.wu.is_event(fight.fixed) else -1)
+		ui.siege.muster()
 		return
 	# 不经遇敌消隐直接打开战场的预览。
 	host.bgm.enter_battle(ui.siege.track())
@@ -2413,9 +2397,6 @@ func settle():
 	result_at_front = on_front_line
 	rush = false
 	stopping_rush = false
-	if ui.wu.is_event(fight.fixed):
-		ui.wu.battle_result()
-		return
 	if fight.ended == "pursuit":
 		end_combat()
 		return
@@ -2545,10 +2526,7 @@ func _next_result_page():
 
 
 func end_combat():
-	var event: bool = ui.wu.is_event(fight.fixed)
-	if event and not combat:
-		return
-	if event or ui.siege.part == ui.siege.Part.OPENING:
+	if ui.siege.part == ui.siege.Part.OPENING:
 		ui.siege.start(ui.siege.Part.IDLE)
 	combat = false
 	if fight.ended == "lose" and ui.campaign.step < 0:
@@ -2558,9 +2536,6 @@ func end_combat():
 		ui.xuzhou()
 	update_walk()
 	close()
-	if event or host.bgm.in_battle_music() or host.bgm.current_track in [host.bgm.VICTORY, host.bgm.DEFEAT, host.bgm.LEVEL_UP]:
+	if host.bgm.in_battle_music() or host.bgm.current_track in [host.bgm.VICTORY, host.bgm.DEFEAT, host.bgm.LEVEL_UP]:
 		host.bgm.return_to_map()
-	if event:
-		ui.wu.after_battle()
-	else:
-		ui.campaign.after_battle(fight.fixed, fight.ended)
+	ui.campaign.after_battle(fight.fixed, fight.ended)

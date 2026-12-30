@@ -87,8 +87,6 @@ func setup(army):
 	_register("陷阱计", DAMAGE)
 	# 对白常写成“一百万支箭”，不能让数量的“一”留在括号外或上一行。
 	_register("一百万支箭", KEY_ITEM)
-	# 军令单独保存在东征进度里，不占背包格。
-	_register("夹石军令", KEY_ITEM)
 	for candidates in _words.values():
 		candidates.sort_custom(func(a, b): return a.length() > b.length())
 

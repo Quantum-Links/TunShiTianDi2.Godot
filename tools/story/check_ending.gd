@@ -197,8 +197,8 @@ func verify_clear_slot():
 	press()
 	var file: String = f.records.path(slot)
 	var record: Dictionary = f.records.read(slot)
-	check(ui.wu.Stage.complete(record.get("state", {})), "ordinary save contains the clear flag")
-	check(not ui.wu.speaking and not ui.wu.active, "saving alone cannot summon the army")
+	check(record.get("state", {}).get("flags", {}).get("end_done", false), "clear flag saved")
+	check(ui.mode != ui.Mode.TALK and c.actions.is_empty(), "saving does not start another campaign")
 	check(
 		not FileAccess.file_exists(file + ".wu.a") and not FileAccess.file_exists(file + ".wu.b"),
 		"no side data before loading"
@@ -215,7 +215,7 @@ func verify_clear_slot():
 		return
 	f.current.pos = slot - 1
 	press()
-	check(not ui.wu.speaking and f.current.get("id") == "confirm", "no report before confirmation")
+	check(f.current.get("id") == "confirm", "confirm clear slot")
 	f.current.pos = f.current.rows.find("确定")
 	press()
 	var deadline := Time.get_ticks_msec() + 30000
@@ -224,31 +224,11 @@ func verify_clear_slot():
 			check(false, "timeout waiting for cleared Luoyang")
 			return
 		await process_frame
-	check(ui.mode == ui.Mode.TALK and ui.wu.speaking and c.code == "9A", "Wu report only after loading")
-	if not ui.wu.speaking:
-		return
-	check(
-		ui.wu._speakers[0][0] == "刘备" and "夷陵" in "".join(ui.pages).replace("\n", ""),
-		"Yiling report from Liu Bei"
-	)
-	check(app.bgm.current_track == 11 and not app.bgm.finale, "court track on first report")
-	await capture("clear-report")
-	for page in 64:
-		if ui.mode != ui.Mode.TALK:
-			break
-		press()
-	check(f.current.get("id") == "confirm" and not ui.wu.active, "voluntary deployment")
-	if f.current.get("id") != "confirm":
-		return
-	f.current.pos = f.current.rows.find("否")
-	press()
-	for page in 64:
-		if ui.mode != ui.Mode.TALK:
-			break
-		press()
-	check(
-		ui.mode == ui.Mode.FIELD and FileAccess.get_sha256(file) == digest, "declining keeps the clear slot"
-	)
+	check(ui.mode == ui.Mode.FIELD and c.code == "9A" and c.actions.is_empty(), "no postgame invitation")
+	check(c.step == Six.Step.COMPLETE and not f.s.flags.has("wu"), "clear save ends with Wei")
+	check(app.bgm.current_track == 11 and not app.bgm.finale, "court track after reload")
+	check(FileAccess.get_sha256(file) == digest, "clear slot unchanged by load")
+	await capture("clear-loaded")
 
 
 func run():
@@ -314,10 +294,7 @@ func run():
 	check(app.paper.frames[0].flat == f.army.sheet(f.army.marching()[0]).flat, "marching sheet restored")
 	check(not c.ferry.aboard() and app.facing[0] == Vector2.UP and app.people.by_role(1) != null, "court")
 	await capture("court-restored")
-	check(
-		c.actions.is_empty() and not ui.wu.speaking and not ui.wu.active,
-		"no Wu before loading clear slot"
-	)
+	check(c.actions.is_empty() and not f.s.flags.has("wu"), "main story ends in Luoyang")
 	await speech(true)
 	ui.advance(180.)
 	check(ui.mode == ui.Mode.FIELD and f.s.order == party and history == app.history, "replay")

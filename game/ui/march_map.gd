@@ -94,7 +94,7 @@ func open(ui, requested := 0):
 	var host = ui.host
 	here = world_pos(host)
 	# 原卡两件卷轴都不含邪马台。跳页后的坐标不能用于大陆定位。
-	var on_island: bool = ui.s.flags.get("overseas", false) if ui.ui.wu.unlocked else host.YAMATAI_AREA.has_point(here)
+	var on_island : bool = host.YAMATAI_AREA.has_point(here)
 	if on_island:
 		here = MISSING
 	var region := marker(here)

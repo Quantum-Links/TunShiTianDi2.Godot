@@ -69,7 +69,6 @@ const DOUSE := 1.05
 const CLEAR_SKY := 1.75
 var fire_progress := 0.
 var rain_strength := 0.
-var scenario := ""
 
 
 func setup():
@@ -248,18 +247,8 @@ func set_fire_light(phase: int, progress: float, rain: float, glint: float):
 
 
 func update_scene(b, clock: float, opening: bool, action_t: float):
-	# 画面只读取战斗状态。夷陵实战的回合末火攻由战斗逻辑结算。
-	if scenario == "07B":
-		if _rain_at < 0.:
-			_rain_at = clock
-		var wet := maxf(0., clock - _rain_at)
-		var rain := smoothstep(0., .85, wet)
-		set_fire_light(-1, 0., rain, smoothstep(.12, .31, wet) * (1. - smoothstep(.31, .63, wet)))
-		rain_drops.advance(wet, rain)
-		light.set_shader_parameter("storm_drift", wet * 22.)
-		return
 	if _fire_group != b.fixed:
-		var group: int = {"01": 0x70, "04": 0x1c}.get(scenario, b.fixed)
+		var group: int = b.fixed
 		_fire_group = b.fixed
 		# 关隘与谷口从两翼合围。赤壁顺东南风从右侧船阵开始延烧。
 		burning.flanks = group in [0x0c, 0x70, 0x75]
@@ -267,13 +256,6 @@ func update_scene(b, clock: float, opening: bool, action_t: float):
 		light.set_shader_parameter("fire_flanks", burning.flanks)
 		light.set_shader_parameter("fire_origin", burning.origin_x)
 	var burning_now := weather.read_event(b, clock, opening, action_t)
-	# 东征先亮出战场。夷陵等陆逊下令，赤壁等第二通鼓，战胜后原地熄火。
-	# 只管显示时机，首轮下令前实战的火计标志已经就绪。
-	if scenario in ["01", "04"]:
-		var cue := 2 if scenario == "01" else 1
-		burning_now = (scenario == "04" or b.field_fire) and (not opening or b.scenery_page.get("index", -1) >= cue)
-		if b.done and b.ended == "win":
-			burning_now = false
 	update_field_fire(burning_now, clock, b.fixed == 0x17, b.rain_summoned)
 	weather.advance(self)
 
@@ -323,7 +305,7 @@ func set_hdr(enabled: bool):
 	tactics.light.set_shader_parameter("hdr", enabled)
 
 
-func present(host, scene: int, event := ""):
+func present(host, scene: int):
 	fire.prepare()
 	tactics.prepare()
 	burning.prepare(fire)
@@ -335,7 +317,6 @@ func present(host, scene: int, event := ""):
 		light.set_shader_parameter("boards", deck.boards)
 		scene = WATER
 	strike.prepare()
-	scenario = event
 	clear_field_fire()
 	light.set_shader_parameter("storm_drift", 0.)
 	set_hdr(host.hdr_enabled)
@@ -365,8 +346,7 @@ func place(
 	pose: int,
 	attacker := false,
 	fallen_id := -1,
-	turned := false,
-	apparition := false
+	turned := false
 ):
 	var card := units[slot]
 	if weather.visible:
@@ -389,8 +369,6 @@ func place(
 			mat.set_shader_parameter("attack_sheet", sheet.poses)
 		if cell.x >= 0:
 			cell = Vector2i(96 if fallen_id >= 0 else cell.x % 144, 0)
-	if mat.get_shader_parameter("apparition") != apparition:
-		mat.set_shader_parameter("apparition", apparition)
 	var raised := cell.x >= 0
 	if mat.get_shader_parameter("swing") != cell:
 		mat.set_shader_parameter("swing", cell)

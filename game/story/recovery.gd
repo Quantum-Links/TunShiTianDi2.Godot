@@ -208,9 +208,6 @@ func place(c, id: int, in_line := false):
 			f.ba_shore = id >= 21 and c.step >= Six.Step.YAN
 			f.ferry_jie = id in [27, 28, 29]
 			f.erase("ferry_east")
-	if f.get("end_done", false):
-		f.overseas = false
-		f.erase("moored")
 	var world := cell(row.world)
 	host.history.clear()
 	host.history.append([host.by_code["01" if row.world[1] >= 180 else "00"], world, Vector2.DOWN])

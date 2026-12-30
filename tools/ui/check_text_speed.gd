@@ -67,7 +67,7 @@ func talk_and_ask(instant: bool):
 		key(KEY_Z)
 		check(ui.mode != ui.Mode.TALK, "close field page")
 	var before := answers
-	ui.wu.ask(WORDS, func(): answers += 1)
+	field.story_question(WORDS, func(i): answers += int(i == 0))
 	ui.advance(.2)
 	check_count("question", ui.words.visible_characters, WORDS.length() if instant else 6)
 	await snap(tag + "-02-question")
@@ -84,7 +84,7 @@ func talk_and_ask(instant: bool):
 		await snap(tag + "-03-options")
 	key(KEY_Z)
 	check(answers == before + 1, "exactly one answer")
-	ui.wu.ask(WORDS, func(): answers += 1)
+	field.story_question(WORDS, func(i): answers += int(i == 0))
 	if not instant:
 		key(KEY_X)
 		check(

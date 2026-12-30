@@ -72,7 +72,7 @@ static func restore_story(army, story, record: Dictionary, stage: int) -> bool:
 		_restore_chen_deng(army.state, story, stage)
 		restart_room = _restore_escort(story, flags, stage, record.at)
 	army.remember_gifts()
-	# 平魏前保留关羽离府的旧档补发。通关记录若确实没领过赤兔马，留给天水支线。
+	# 只给过了河北段的未通关旧档补发赤兔马。
 	if not flags.get("end_done", false) and (
 		army.state.chapter > 2 or (army.state.chapter == 2 and stage >= story.Two.Step.SLUICE)
 	):

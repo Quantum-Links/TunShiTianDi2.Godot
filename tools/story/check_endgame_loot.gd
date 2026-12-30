@@ -88,7 +88,7 @@ func check_stock():
 	check(before == party.state.members, "no autoequip or bag changes")
 	check(not party.state.flags.get("halberd", false), "no quest flag for a random halberd")
 	check(field.records.write(9), "save full bags: " + field.records.save_error)
-	# 北伐掉落要计入本档的领取记录，防止东征时在长沙再次补领李广弓。
+	# 北伐掉落也要保留在本档的领取记录中。
 	check(field.records.read(9).state.flags.get("li_guang_bow_received", false), "remember Li Guang bow drop")
 	check(field.records.restore(9), "reload full bags")
 	for k in TOP:

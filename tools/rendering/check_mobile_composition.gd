@@ -1,5 +1,5 @@
 extends "res://tools/ui/check_fc_commands.gd"
-## 用真实视口检查宽屏、窄屏的四条边。对话、命令、伐吴、战斗详情都沿用原始输入和绘制代码。
+## 用真实视口检查对话、命令和战斗详情在宽窄屏的四条边。
 
 
 func edge_levels(image: Image) -> PackedFloat32Array:
@@ -77,16 +77,10 @@ func check_layout():
 	field.confirm("要离开吗？", func(): pass)
 	compare_edges(scene, await observe("confirm"), .288, "confirm")
 	field.close()
-	# 领航和城内柜台同属底部问答，四边与普通编成所保持相同亮度。
 	field.service(app.people.cast[42])
 	ui.touch.hide()
 	var counter := await observe("counter")
 	compare_edges(scene, counter, 1., "counter")
-	field.close()
-	ui.wu.voyage.pilot()
-	ui.touch.hide()
-	check(field.current.id == "shop" and field.at_counter() and field.current.rows.size() == 4, "领航问答")
-	compare_edges(counter, await observe("pilot"), 1., "pilot")
 	field.close()
 	field.begin_combat(7)
 	rush_fixture()
@@ -114,7 +108,6 @@ func run():
 	preload("res://tools/support/dialogue_steps.gd").opening(ui, true)
 	party.reset()
 	ui.campaign.roster.join(8)
-	ui.wu.cast.prepare()
 	field.virtual_buttons = false
 	ui.campaign.step = -1
 	b = field.fight
