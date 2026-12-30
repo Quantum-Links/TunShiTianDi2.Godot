@@ -23,6 +23,7 @@ enum Option {
 	LANGUAGE = 20,
 	TOUCH_LAYOUT = 21,
 	FAST_MARCH = 22,
+	TREASURE_HINT = 23,
 }
 enum TouchStyle { HIDDEN, DISC, CROSS }
 const TOUCH_LABELS := ["隐藏", "圆盘", "十字键"]
@@ -47,7 +48,14 @@ const DISPLAY := [
 	Option.SWAP_TOUCH,
 	Option.TOUCH_LAYOUT,
 ]
-const GAMEPLAY := [Option.ENCOUNTERS, Option.NOCLIP, Option.EXPERIENCE, Option.GOLD, Option.FAST_MARCH]
+const GAMEPLAY := [
+	Option.ENCOUNTERS,
+	Option.NOCLIP,
+	Option.EXPERIENCE,
+	Option.GOLD,
+	Option.FAST_MARCH,
+	Option.TREASURE_HINT,
+]
 const MULTIPLIERS := [0, 1, 4, 8]
 
 
@@ -91,6 +99,8 @@ static func describe(field, option: int) -> Array:
 			return ["穿墙", _toggle(host.noclip)]
 		Option.FAST_MARCH:
 			return ["行军加速", _toggle(field.fast_march)]
+		Option.TREASURE_HINT:
+			return ["宝物提示", _toggle(field.treasure_hint)]
 		Option.EXPERIENCE:
 			return ["经验倍率", "×%d" % field.xp_mult]
 		Option.GOLD:
@@ -139,7 +149,8 @@ static func adjust(field, option: int, delta: int) -> void:
 	else:
 		_adjust_preference(field, option, delta)
 		field.save_prefs()
-	if option in [Option.PERSPECTIVE, Option.OUTLINE, Option.DEPTH] and host.grid and not field.home_load:
+	var redraw := option in [Option.PERSPECTIVE, Option.OUTLINE, Option.DEPTH, Option.TREASURE_HINT]
+	if redraw and host.grid and not field.home_load:
 		host.refresh()
 	host.sfx.play(0x1a)
 	field.queue_redraw()
@@ -187,6 +198,8 @@ static func _adjust_preference(field, option: int, delta: int) -> void:
 			host.noclip = not host.noclip
 		Option.FAST_MARCH:
 			field.fast_march = not field.fast_march
+		Option.TREASURE_HINT:
+			field.treasure_hint = not field.treasure_hint
 		Option.EXPERIENCE:
 			field.xp_mult = _next_multiplier(field.xp_mult, delta)
 		Option.GOLD:

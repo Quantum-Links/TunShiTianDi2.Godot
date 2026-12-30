@@ -90,6 +90,7 @@ var listening := -1
 var device := 0
 var encounters := true
 var fast_march := false
+var treasure_hint := false
 ## 两种战利品独立结算，掉落不受影响。
 const MULTS := Options.MULTIPLIERS
 var xp_mult := 1
@@ -165,6 +166,8 @@ func _apply_prefs(cfg: ConfigFile):
 	encounters = cfg.get_value("ui", "encounters", true)
 	var march_pref = cfg.get_value("ui", "fast_march", false)
 	fast_march = march_pref is bool and march_pref
+	var hint_pref = cfg.get_value("ui", "treasure_hint", false)
+	treasure_hint = hint_pref is bool and hint_pref
 	host.paper.set_outline(cfg.get_value("ui", "outline", true))
 	host.paper.dof = cfg.get_value("ui", "dof", true)
 	crt.load_preferences(cfg)
@@ -1116,6 +1119,7 @@ func preference_config() -> ConfigFile:
 		"language": chinese.language,
 		"encounters": encounters,
 		"fast_march": fast_march,
+		"treasure_hint": treasure_hint,
 		"xp_mult": xp_mult,
 		"gold_mult": gold_mult,
 		"keyboard": mapping.duplicate(),
@@ -1624,6 +1628,15 @@ func recover_dropped() -> void:
 	announce_pickup("找到了" + army.item(k).name + note, k)
 
 
+# $8857 先封住荆州宝座前的兵符，$8C42 赤壁之后再放出。调查和宝物提示共用。
+func tally_sealed(key: String) -> bool:
+	return (
+		key == "247,561"
+		and ui.campaign.step >= 0
+		and (s.chapter < 5 or (s.chapter == 5 and not s.flags.get("done_37", false)))
+	)
+
+
 # FC 调查用 $60..$63（队长脚下）。地图目录仍可从相邻格快速预览。
 func investigate() -> bool:
 	if ui.campaign.investigate():
@@ -1645,9 +1658,8 @@ func investigate() -> bool:
 			):
 				ui.campaign.say(ui.campaign.text_for("5e7"))
 				return true
-			# $8857 先封住荆州宝座前的兵符，$8C42 赤壁之后再放出。
 			# 提前调查时当作空格，仍能捡回自己放在地上的东西。
-			if key == "247,561" and (s.chapter < 5 or (s.chapter == 5 and not s.flags.get("done_37", false))):
+			if tally_sealed(key):
 				continue
 		if not s.found.has(key):
 			ui.campaign.run([["say", "002"], ["search", key, item]])

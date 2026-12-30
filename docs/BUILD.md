@@ -18,6 +18,7 @@ godot --headless --path . --script res://tools/check_march_assist.gd
 godot --headless --path . --script res://tools/check_battle_drops.gd
 godot --headless --path . --script res://tools/check_time_rift.gd -- --all-rosters
 godot --headless --path . --script res://tools/check_time_rift.gd -- --hant
+godot --headless --path . --script res://tools/world/check_treasure_hint.gd
 ```
 
 无限信检查会从郑玄的信开始验证原件交接、各处回信、拒绝后重邀、队伍名额与存读档。`--all-rosters` 另测柴桑三人依次入队和其他十一人分别取舍的 8,192 种组合。`--hant` 用繁体界面复查。第四、五、六章脚本可加 `-- --rift` 验证相关主线分支。
