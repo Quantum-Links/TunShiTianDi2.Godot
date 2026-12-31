@@ -265,7 +265,7 @@ func fire_inn(has_letter: bool):
 			trace("fire", ui.words.text, true)
 			fire.append(ui.words.text)
 			key()
-	check(fire == f.inn.FIRE_TEXT, "burning inn " + str(fire))
+	check(fire == f.inn.FIRE_TEXT.map(f.chinese.display), "burning inn " + str(fire))
 	check(
 		f.s.gold == cash - price and army.member(2).hp == guan and f.s.spent == spent,
 		"exactly one payment, fire before healing"
