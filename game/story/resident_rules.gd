@@ -255,7 +255,10 @@ static func allowed(
 				and step <= Five.Step.JINNANG
 			)
 		"R47-8" when id in [16, 17]:
-			return chapter == 5 and not flags.get("alliance_done", false)
+			return (
+				chapter == 5 and step < Five.Step.ALLIANCE
+				and not flags.get("done_55", false) and not flags.get("alliance_done", false)
+			)
 		"R47-10" when id == 70:
 			return chapter == 5 and not flags.get("huangzhong_done", false)
 		"3B", "3C":

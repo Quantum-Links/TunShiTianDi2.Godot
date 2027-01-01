@@ -784,6 +784,7 @@ func flow():
 	check(ui.words.text == "是否使用青铜钥匙？", "examine the lock")
 	no()
 	check(c.roster.carries(0x7c) and not f.s.flags.has("dam_key"), "keep key on refusal")
+	check(app.sluice_door != null and app.sluice_door.visible, "door still closed after refusal")
 	key(KEY_Z)
 	yes()
 	check(
@@ -794,6 +795,9 @@ func flow():
 		),
 		"unlocking consumes the key but does not drain the river"
 	)
+	check(not app.sluice_door.visible, "key opens door before water drains")
+	record(6)
+	check(not app.sluice_door.visible, "unlocked door survives reload")
 	go(41, 20)
 	check(c.code == "V14-30-45", "enter unlocked room")
 	go(12, 6)

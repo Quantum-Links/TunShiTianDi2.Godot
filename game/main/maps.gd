@@ -46,6 +46,7 @@ var field_focus := ShaderMaterial.new()
 var grid: Image
 var story_pages := preload("res://game/world/story_pages.gd").new()
 var tomb := preload("res://game/world/tomb.gd").new()
+var sluice_door: Sprite2D
 var story_mask := 0
 var finite_map := false
 var pass_rim := false
@@ -883,6 +884,37 @@ func _draw_story_objects(code: String, use_stage: bool, origin: Vector2, scale_f
 	if front.wu.unlocked:
 		front.wu.voyage.display(use_stage, origin, scale_factor)
 	tomb.display(self, code, use_stage, origin, scale_factor)
+	if code == "57" or sluice_door:
+		_display_sluice_door(code, use_stage, origin, scale_factor)
+
+
+# 日版 $6A078、$6A081 两个驻场对象，原画上下相接。门锁和放水是两个独立事件。
+func _display_sluice_door(code: String, use_stage: bool, origin: Vector2, scale_factor: float):
+	var locked := false
+	if code == "57" and front.campaign.step >= 0 and not overview and not layer_view:
+		var flags: Dictionary = front.field.s.flags
+		locked = not flags.get("dam_key", false) and not flags.get("dam_open", false)
+	if not locked:
+		if sluice_door:
+			sluice_door.hide()
+		return
+	if not sluice_door:
+		sluice_door = Sprite2D.new()
+		sluice_door.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sluice_door.texture = ImageTexture.create_from_image(preload("res://assets/world/sluice.png"))
+		sluice_door.region_enabled = true
+		sluice_door.region_rect = Rect2(0, 4, 16, 16)
+		add_world(sluice_door)
+	sluice_door.show()
+	var at := Vector2(41.5, 20.5)
+	if use_stage:
+		sluice_door.position = paper.project(at)
+		sluice_door.scale = Vector2.ONE * paper.ratio(at) / 16.
+		sluice_door.z_index = paper.order(at.y + .5) + 47
+	else:
+		sluice_door.position = (origin + at * 16. * scale_factor).round()
+		sluice_door.scale = Vector2.ONE * scale_factor
+		sluice_door.z_index = 1
 
 
 func _update_caption(entry: Dictionary, hdr: bool, lit: bool) -> void:
