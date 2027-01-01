@@ -36,6 +36,7 @@ var _pinch_scale := 1.
 func setup(owner_field, layout: Geometry) -> void:
 	field = owner_field
 	geometry = layout
+	selected = layout.first
 	draft = field.touch_layout.duplicate()
 	theme = field.ui.screen.theme
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -77,7 +78,7 @@ func _slide(point: Vector2) -> void:
 
 
 func _key_at(point: Vector2) -> int:
-	for i in 3:
+	for i in range(geometry.first, 3):
 		if point.distance_to(geometry.centers[i]) <= geometry.radii[i]:
 			return i
 	return -1
@@ -94,13 +95,15 @@ func _button_at(point: Vector2) -> Action:
 func _activate(action: Action) -> void:
 	match action:
 		Action.PICK:
-			selected = (selected + 1) % 3
+			selected = selected + 1 if selected < 2 else geometry.first
 		Action.SMALLER:
 			_resize_key(factor() - STEP)
 		Action.LARGER:
 			_resize_key(factor() + STEP)
 		Action.RESET:
-			draft.clear()
+			# Without a pad on screen its saved place is kept for the other styles.
+			for i in range(geometry.first, 3):
+				draft.erase(Geometry.NAMES[i])
 			changed.emit(true)
 		Action.CANCEL, Action.SAVE:
 			finished.emit(action == Action.SAVE)

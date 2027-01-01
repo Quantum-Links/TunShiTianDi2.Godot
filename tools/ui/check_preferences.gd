@@ -171,6 +171,8 @@ func run():
 	else:
 		field.current.pos = style_pos
 		key(KEY_LEFT)
+	check(field.option(17)[1] == "滑动" and not ui.touch._pad.visible, "slide on title")
+	key(KEY_LEFT)
 	check(
 		field.option(17) == ["虚拟摇杆样式", "十字键"] and ui.touch.visible and ui.touch._pad.cross, "switch on title"
 	)
@@ -326,6 +328,8 @@ func run():
 		tap_point(style_row.get_center() + Vector2.RIGHT * 128.)
 	else:
 		choose(style_pos)
+	check(field.option(17)[1] == "滑动" and not ui.touch._pad.visible, "slide from field")
+	choose(style_pos)
 	check(field.option(17)[1] == "隐藏" and not ui.touch.visible, "hide from field")
 	choose(field.current.rows.find(CRT_ROW))
 	check(not field.crt.visible, "disable CRT from field")

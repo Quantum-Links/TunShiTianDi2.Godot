@@ -76,16 +76,14 @@ var mapping: Array = DEFAULT_KEYS.duplicate()
 var pad: Array = DEFAULT_PAD.duplicate()
 var virtual_buttons := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 ## 隐藏只关掉显示，F1 和双指唤回时沿用上次的方向键。
-var _last_touch_style := Options.TouchStyle.DISC
+var _last_touch_style: int = Options.TouchStyle.DISC
 var touch_style: int:
 	get:
 		return _last_touch_style if virtual_buttons else Options.TouchStyle.HIDDEN
 	set(value):
 		virtual_buttons = value != Options.TouchStyle.HIDDEN
 		if virtual_buttons:
-			_last_touch_style = (
-				Options.TouchStyle.CROSS if value == Options.TouchStyle.CROSS else Options.TouchStyle.DISC
-			)
+			_last_touch_style = Options.shown_style(value)
 var swap_touch_ab := false
 var touch_layout := {}
 var listening := -1
@@ -158,10 +156,7 @@ func _apply_prefs(cfg: ConfigFile):
 	chinese.select(cfg.get_value("ui", "language", chinese.SIMPLIFIED))
 	virtual_buttons = cfg.get_value("ui", "virtual_buttons", virtual_buttons)
 	# 旧设置只记录开关，沿用原来的圆盘。
-	var saved_style = cfg.get_value("ui", "touch_style", Options.TouchStyle.DISC)
-	_last_touch_style = Options.TouchStyle.DISC
-	if saved_style is int and saved_style == Options.TouchStyle.CROSS:
-		_last_touch_style = Options.TouchStyle.CROSS
+	_last_touch_style = Options.shown_style(cfg.get_value("ui", "touch_style", Options.TouchStyle.DISC))
 	swap_touch_ab = cfg.get_value("ui", "swap_touch_ab", false)
 	touch_layout = ui.touch.Geometry.read(cfg.get_value("ui", "touch_layout", {}))
 	mapping = MenuInput.read_binding(cfg, "keyboard", mapping)

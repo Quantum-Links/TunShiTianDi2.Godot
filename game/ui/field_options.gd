@@ -25,8 +25,8 @@ enum Option {
 	FAST_MARCH = 22,
 	HIT_SHAKE = 23,
 }
-enum TouchStyle { HIDDEN, DISC, CROSS }
-const TOUCH_LABELS := ["隐藏", "圆盘", "十字键"]
+enum TouchStyle { HIDDEN, DISC, CROSS, SLIDE }
+const TOUCH_LABELS := ["隐藏", "圆盘", "十字键", "滑动"]
 const GENERAL := [
 	Option.LANGUAGE,
 	Option.TEXT_SPEED,
@@ -51,6 +51,11 @@ const DISPLAY := [
 ]
 const GAMEPLAY := [Option.ENCOUNTERS, Option.NOCLIP, Option.EXPERIENCE, Option.GOLD, Option.FAST_MARCH]
 const MULTIPLIERS := [0, 1, 4, 8]
+
+
+## The style that is used while the controls are shown. Unknown saved values fall back to the disc.
+static func shown_style(value: Variant) -> int:
+	return value if value is int and value in [TouchStyle.CROSS, TouchStyle.SLIDE] else TouchStyle.DISC
 
 
 static func _toggle(enabled: bool) -> String:

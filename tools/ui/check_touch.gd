@@ -40,6 +40,7 @@ func check_style(label: String):
 	check(pad.visible == (label != "隐藏"), "visibility " + label)
 	if pad.visible:
 		check(pad._pad.cross == (label == "十字键"), "control shape " + label)
+		check(pad._pad.visible == (label != "滑动"), "pad drawn " + label)
 
 
 func geometry() -> Array:
@@ -410,16 +411,22 @@ func run():
 	)
 	await snap("options_cross")
 	await screen_tap(point(4))
+	check_style("滑动")
+	check(point(4) == anchor, "slide keeps A")
+	await snap("options_slide")
+	await screen_tap(point(4))
 	check_style("隐藏")
 	await snap("options_hidden")
 	key(KEY_LEFT)
-	check_style("十字键")
+	check_style("滑动")
 	key(KEY_RIGHT)
 	check_style("隐藏")
 	key(KEY_RIGHT)
 	check_style("圆盘")
 	key(KEY_LEFT)
 	check_style("隐藏")
+	key(KEY_LEFT)
+	check_style("滑动")
 	key(KEY_LEFT)
 	check_style("十字键")
 	var device := InputEventJoypadButton.new()

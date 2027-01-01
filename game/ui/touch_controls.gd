@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## 圆盘、十字键共用方向输入和 A/B。方向交给行军逐帧采样，按钮直接走二代的指令入口。
+## In the slide style there is no pad. A finger sliding anywhere outside A/B sets the direction.
 signal key_pressed(code: Key, echo: bool)
 signal restore_requested
 signal setting_tapped(point: Vector2)
@@ -25,6 +26,13 @@ const IDLE_COLOR := Color(1, 1, 1, 0.62)
 const HELD_COLOR := Color(1.12, 0.94, 0.70, 0.97)
 const INSPECT_OPACITY := 0.34
 const MENU_OPACITY := 0.52
+const HEADINGS: Array[Vector2] = [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
+## Travel that sets the first heading, about 2 mm on a phone.
+const SLIDE := 30.0
+## Turning takes twice as far, so that a thumb rolling while it holds does not turn the party.
+const TURN := 60.0
+## Travel per second that is forgotten while holding. Slow drift would otherwise add up to a turn.
+const DRIFT := 60.0
 
 var swapped := false
 var layout := Layout.FIELD
@@ -32,6 +40,7 @@ var _setting_finger := NONE
 var _setting_start := Vector2.ZERO
 var _repeat := 0.0
 @onready var _pad: TouchOrnament = $DirectionPad
+@onready var _arrow: Control = $SlideArrow
 @onready var _keys: Array[Control] = [
 	$DirectionPad/Up,
 	$DirectionPad/Right,
@@ -46,6 +55,7 @@ var _pulse := 0
 var geometry := Geometry.new()
 var editor: LayoutEditor
 var _custom := {}
+var _style: int = TouchStyle.DISC
 var _unit: float:
 	get:
 		return geometry.unit
@@ -53,6 +63,11 @@ var _pad_unit: float:
 	get:
 		return geometry.units[0]
 var _contacts: Array[int] = []
+# The finger that steers by sliding, where it is, and the point its travel is measured from.
+# It joins _fingers once it has a heading. Until then it may still be a tap on a setting.
+var _slider := NONE
+var _slide_point := Vector2.ZERO
+var _anchor := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -72,8 +87,8 @@ func configure(style: int, swap: bool, next_layout: Layout, custom: Dictionary =
 	if layout != next_layout and (layout == Layout.BATTLE or next_layout == Layout.BATTLE):
 		_set_opacity(1.)
 	var enabled := style != TouchStyle.HIDDEN
-	var cross := style == TouchStyle.CROSS
-	if visible == enabled and swapped == swap and _pad.cross == cross and _custom == custom:
+	var same_style := not enabled or style == _style
+	if visible == enabled and swapped == swap and same_style and _custom == custom:
 		if layout != next_layout:
 			layout = next_layout
 			_clear(true)
@@ -82,8 +97,16 @@ func configure(style: int, swap: bool, next_layout: Layout, custom: Dictionary =
 	visible = enabled
 	swapped = swap
 	layout = next_layout
-	_pad.cross = cross
+	if enabled:
+		_show_style(style)
 	_layout()
+
+
+func _show_style(style: int) -> void:
+	_style = style
+	_pad.cross = style == TouchStyle.CROSS
+	_pad.visible = style != TouchStyle.SLIDE
+	geometry.first = 0 if _pad.visible else 1
 
 
 func _layout() -> void:
@@ -110,6 +133,7 @@ func _place_controls(cache: bool) -> void:
 	_place(_pad, 0, cache)
 	_place($Confirm, slot_for(A), cache)
 	_place($Cancel, slot_for(B), cache)
+	_arrow.scale = Vector2.ONE * (geometry.slide_unit * VISUAL_SCALE)
 	if editor:
 		editor.queue_redraw()
 
@@ -129,7 +153,7 @@ func edit_layout(field) -> void:
 	_set_opacity(1.)
 	field.hide()
 	visible = true
-	_pad.cross = field._last_touch_style == TouchStyle.CROSS
+	_show_style(field._last_touch_style)
 	editor = LayoutEditor.new()
 	editor.setup(field, geometry)
 	editor.changed.connect(_place_controls)
@@ -168,7 +192,7 @@ func _hit(point: Vector2, previous: int = NONE) -> int:
 	if _pad.cross and not sliding:
 		var edge := offset.abs()
 		inside = maxf(edge.x, edge.y) <= reach and minf(edge.x, edge.y) <= TouchOrnament.ARM * 1.25
-	if inside:
+	if inside and _pad.visible:
 		if radius < DEAD_ZONE:
 			return NONE
 		if absf(offset.x) > absf(offset.y):
@@ -201,9 +225,11 @@ func capture(event: InputEvent) -> bool:
 			_setting_touch(event)
 		return true
 	if event is InputEventScreenDrag:
-		if _fingers.has(event.index):
+		if event.index == _slider:
+			_slide(event.position)
+		elif _fingers.has(event.index):
 			_drag(event.index, event.position)
-		elif _setting_finger == event.index and not _near_start(event.position):
+		if _setting_finger == event.index and not _near_start(event.position):
 			_setting_finger = NONE
 		return true
 	if (event is InputEventKey or event is InputEventJoypadButton) and event.pressed:
@@ -229,17 +255,26 @@ func _near_start(point: Vector2) -> bool:
 func _captures(point: Vector2, key: int) -> bool:
 	if key != NONE:
 		return true
-	return point.distance_to(_center(_pad)) < DEAD_ZONE * _pad_unit
+	return _pad.visible and point.distance_to(_center(_pad)) < DEAD_ZONE * _pad_unit
 
 
 func _button(id: int, point: Vector2, pressed: bool, canceled: bool) -> bool:
 	if canceled or not pressed:
+		# A quick flick can end before any drag event is delivered.
+		if id == _slider and not canceled:
+			_slide(point)
 		if not _fingers.has(id):
+			if id == _slider:
+				_slider = NONE
 			return false
 		_release(id, canceled)
 		return true
 	var key := _hit(point)
 	if not _captures(point, key):
+		# A finger that rests without steering gives way to the next one.
+		if not _pad.visible and not _fingers.has(_slider):
+			_slider = id
+			_anchor = point
 		return false
 	_change(id, key)
 	return true
@@ -257,6 +292,40 @@ func _drag(id: int, point: Vector2) -> void:
 		key = NONE
 	if key != previous:
 		_change(id, key)
+
+
+## Sliding on in the held direction pulls the anchor along, and so does sideways drift of up to half that
+## travel. Turning or going back therefore takes the same short slide from wherever the finger is.
+func _slide(point: Vector2) -> void:
+	var heading := _fingers.get(_slider, NONE) as int
+	var travel := point - _anchor
+	var needed := SLIDE
+	_slide_point = point
+	if heading != NONE:
+		needed = TURN
+		var ahead := travel.dot(HEADINGS[heading])
+		if ahead > 0.0:
+			var forward := HEADINGS[heading] * ahead
+			_anchor += forward + (travel - forward).limit_length(ahead * 0.5)
+			travel = point - _anchor
+		_arrow.position = point - _arrow.pivot_offset
+	if maxf(absf(travel.x), absf(travel.y)) < needed * geometry.slide_unit:
+		return
+	if absf(travel.x) > absf(travel.y):
+		heading = 1 if travel.x > 0.0 else 3
+	else:
+		heading = 2 if travel.y > 0.0 else 0
+	_anchor = point
+	_arrow.position = point - _arrow.pivot_offset
+	_arrow.rotation = heading * PI * 0.5
+	_arrow.visible = true
+	# The key may open another page at once, which lets go of the finger.
+	_change(_slider, heading)
+
+
+func _stop_slide() -> void:
+	_slider = NONE
+	_arrow.visible = false
 
 
 func _change(id: int, key: int) -> void:
@@ -279,6 +348,8 @@ func _release(id: int, canceled := false) -> void:
 	if canceled and _fingers[id] != NONE:
 		_pulse &= ~(1 << _fingers[id])
 	_fingers.erase(id)
+	if id == _slider:
+		_stop_slide()
 	_sync()
 
 
@@ -344,6 +415,8 @@ func _process(delta: float) -> void:
 	if not (_down & 15):
 		set_process(false)
 		return
+	if _fingers.has(_slider):
+		_anchor = _anchor.move_toward(_slide_point, DRIFT * geometry.slide_unit * delta)
 	if layout != Layout.FIELD:
 		_repeat -= delta
 		if _repeat <= 0.0:
@@ -357,6 +430,7 @@ func _process(delta: float) -> void:
 func _clear(keep_confirm := false) -> void:
 	_setting_finger = NONE
 	_contacts.clear()
+	_stop_slide()
 	if keep_confirm:
 		# 进入或退出对话时手指可能还在 A 上。保留实际触点，不能重新发出确认。
 		for id in _fingers.keys():

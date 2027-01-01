@@ -18,6 +18,10 @@ const Layout = preload("res://game/ui/view_layout.gd")
 
 var safe: Rect2
 var unit: float
+## Scale for the length of a slide. Phones draw larger buttons, which must not make slides longer.
+var slide_unit: float
+## First slot in use. Without a direction pad only A and B are arranged, so this is 1.
+var first := 0
 var centers: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var units: Array[float] = [1., 1., 1.]
 var radii: Array[float] = [1., 1., 1.]
@@ -56,6 +60,7 @@ func handheld() -> bool:
 func arrange(area: Rect2, phone: bool, custom: Dictionary) -> void:
 	safe = area
 	var span := minf(area.size.x * .17, area.size.y * .37)
+	slide_unit = span / DESIGN
 	if phone:
 		span = minf(area.size.x * .255, area.size.y * .46)
 	unit = span / DESIGN
@@ -96,7 +101,7 @@ func _fit_handheld() -> void:
 
 func _fit_custom() -> void:
 	var bounds := safe.grow_individual(0., -BAR_BOTTOM * ui_scale(), 0., 0.)
-	for i in 3:
+	for i in range(first, 3):
 		var limit := bounds.grow(-radii[i] - 1.)
 		centers[i] = centers[i].clamp(limit.position, limit.end)
 		# 放大、换屏或拖动后相碰时，沿相邻键的外圈找最近的空位。
@@ -105,7 +110,7 @@ func _fit_custom() -> void:
 
 
 func _fits(index: int, point: Vector2) -> bool:
-	for j in index:
+	for j in range(first, index):
 		if point.distance_to(centers[j]) < radii[index] + radii[j] + 2.:
 			return false
 	return true
@@ -115,7 +120,7 @@ func _nearest_free(index: int, limit: Rect2) -> Vector2:
 	var point := centers[index]
 	var best := point
 	var distance := INF
-	for j in index:
+	for j in range(first, index):
 		var reach := radii[index] + radii[j] + 3.
 		var angle := (point - centers[j]).angle()
 		for step in 32:

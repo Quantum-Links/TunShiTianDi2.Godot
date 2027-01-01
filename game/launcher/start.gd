@@ -9,7 +9,7 @@ const Prologue = preload("res://game/title/prologue.gd")
 const Paths = preload("res://game/state/save_paths.gd")
 const Bindings = preload("res://game/ui/field_input.gd")
 const DialogueHold = preload("res://game/ui/dialogue_hold.gd")
-const TouchStyle = preload("res://game/ui/field_options.gd").TouchStyle
+const Options = preload("res://game/ui/field_options.gd")
 const Effects = preload("res://game/audio/sfx.gd")
 # 日版开机第 14 帧起计。第 44 帧全亮，320 帧开始淡出，350 帧全黑，352 帧接题字。
 const PUBLISHER_FULL := 30.
@@ -158,10 +158,9 @@ func _setup_input() -> void:
 
 
 func _refresh_buttons() -> void:
-	var style := TouchStyle.HIDDEN
+	var style: int = Options.TouchStyle.HIDDEN
 	if _buttons:
-		var saved = _config.get_value("ui", "touch_style", TouchStyle.DISC)
-		style = TouchStyle.CROSS if saved == TouchStyle.CROSS else TouchStyle.DISC
+		style = Options.shown_style(_config.get_value("ui", "touch_style", Options.TouchStyle.DISC))
 	var picking := phase == Phase.MENU and difficulty_cursor >= 0
 	var layout: int = touch.Layout.MENU if picking or phase == Phase.PROLOGUE else touch.Layout.FIELD
 	var custom: Dictionary = touch.Geometry.read(_config.get_value("ui", "touch_layout", {}))
