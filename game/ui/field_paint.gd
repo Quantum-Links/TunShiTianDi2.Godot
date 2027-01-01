@@ -47,15 +47,17 @@ const HEALING_HINTS := {84: 100, 85: 500, 86: 1000, 87: 4500, 89: 1000, 90: 4500
 
 # 行军菜单及设置始终按同一张 1280×720 画布等比居中。其余独立窗口可按内容宽度放大。
 func page_width(control, view: Vector2) -> float:
-	if control.pages[0].id in ["root", "config"] or view.x > view.y * 1.6:
+	var root_id: String = control.pages[0].id
+	if root_id in ["root", "config"] or view.x > view.y * 1.6:
 		return Layout.DESIGN.x
 	var page: Dictionary = control.current
+	# 商店选人、确认和替换宝物都在同一块柜台上绘制，切换焦点时沿用商品列表的宽度。
+	if root_id == "market" or page.id in ["slots", "packs", "bag", "withdraw", "deposit"]:
+		return 1120.
 	if page.id in ["inspect", "enemy_detail", "officer", "enemy_book"]:
 		return 1184.
-	if page.id in ["slots", "packs", "bag", "offers", "withdraw", "deposit"]:
-		return 1120.
 	if page.id in ["confirm", "notice"] and not page.extra.get("story", false) and not control.ui.box.visible:
-		return 1120. if control.pages[0].id in ["slots", "market"] else Layout.FC_WIDTH
+		return 1120. if root_id == "slots" else Layout.FC_WIDTH
 	return Layout.DESIGN.x
 
 
