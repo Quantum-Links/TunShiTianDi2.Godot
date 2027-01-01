@@ -2522,6 +2522,17 @@ func settle():
 		end_combat()
 		return
 	if ui.campaign.battle_allowed(fight.fixed):
+		if fight.ended == "win":
+			# 华容道、樊城诱敌和两次落雷由对白回调离场。提前判胜不能打断回调或结算空敌阵。
+			if fight.fixed in [32, 43, 115, 116]:
+				if fight.fixed != 32:
+					fight.ended = ""
+				return
+			if Baima.active(fight):
+				# 首战战果已发放。神秘人没有独立奖赏，也不能再触发自己。
+				fight.ended = "baima"
+				end_combat()
+				return
 		# $AAAD 与回合末回调直接衔接剧情，不能再添一页手写战果。
 		if fight.ended == "baima":
 			if current.extra.has("baima_target"):

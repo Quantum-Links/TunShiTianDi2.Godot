@@ -646,6 +646,8 @@ func restore(slot: int) -> bool:
 	_restore_history(record)
 	_restore_camera()
 
+	if Migration.resume_baima_retreat(story):
+		return true
 	if restart_room:
 		story.transfer_party(story.Two.GUAN_ROOM)
 		host.front.field.update_walk()
