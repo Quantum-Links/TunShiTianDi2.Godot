@@ -669,7 +669,7 @@ func _bind_map_edges(entry: Dictionary, art: Dictionary) -> void:
 	if int(entry.kind) == 1:
 		backdrop_tile = paper.Layout.city_backdrop(grid, int(art.bank))
 	mat.set_shader_parameter("backdrop_tile", backdrop_tile)
-	# 洞窟和陵墓留黑。露天山道用相邻 FC 分屏续铺，通行仍按原图。
+	# 洞窟、陵墓和露天山道的 FC 邻屏只供显示。门、碰撞和宝箱仍查原图。
 	finite_map = int(entry.kind) in [4, 8]
 	pass_rim = entry.code in MapView.RIMS
 	var rim_texture: ImageTexture
@@ -678,7 +678,8 @@ func _bind_map_edges(entry: Dictionary, art: Dictionary) -> void:
 	for surface in [mat, room_focus]:
 		surface.set_shader_parameter("map_rim", rim_texture)
 		surface.set_shader_parameter("show_rim", pass_rim)
-	mat.set_shader_parameter("finite_map", finite_map)
+		surface.set_shader_parameter("repeat_rim_edges", entry.code == "5D")
+		surface.set_shader_parameter("finite_map", finite_map)
 	room_focus.set_shader_parameter("black_exterior", backdrop_tile < 0 or finite_map)
 
 
