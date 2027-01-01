@@ -25,8 +25,14 @@ func run():
 		visit_chest(x)
 		if failures:
 			break
-	for code in ["68", "65", "66", "36"]:
+	for code in ["68", "65", "66", "36", "62"]:
 		check_edges(code)
+	# 备用山图的北向洞口是明确的图内出口，不能当作崖边拦住。
+	app.open_map(app.by_code["62"])
+	app.history = [[app.by_code["00"], Vector2(119, 111) * 16 + Vector2(8, 8), Vector2.DOWN]]
+	app.place_test(10, 6)
+	walk(Vector2i.UP)
+	check(c.code == "00" and cell() == Vector2i(119, 111), "cave mouth facing north")
 	app.open_map(app.by_code["P61-10"])
 	app.history = [[app.by_code["00"], Vector2(100, 135) * 16 + Vector2(8, 8), Vector2.DOWN]]
 	for x in [4, 5, 6, 7, 8, 11, 15]:
@@ -35,9 +41,46 @@ func run():
 		check(c.code == "P61-10" and cell() == Vector2i(x, 0) and app.history.size() == 1, "north ridge")
 	app.place_test(15, 8)
 	walk(Vector2i.RIGHT)
-	check(c.code == "00", "side exit still works")
+	check(c.code == "00" and cell() == Vector2i(100, 135), "side exit still works")
+	# 林间山道没有大地图入口，给它一层回程记录，确认西边的小路仍能离开。
+	app.open_map(app.by_code["P65-5"])
+	app.history = [[app.by_code["00"], Vector2(100, 135) * 16 + Vector2(8, 8), Vector2.DOWN]]
+	app.place_test(45, 5)
+	walk(Vector2i.UP)
+	check(c.code == "P65-5" and cell() == Vector2i(45, 5), "trees above the chest")
+	go(17, 12)
+	walk(Vector2i.LEFT)
+	check(c.code == "00" and app.history.is_empty(), "forest path west exit")
+	check_manor()
 	print("MOUNTAIN EXITS ", checks, " checks, ", failures, " failures")
 	quit(int(failures > 0))
+
+
+func check_manor():
+	# 水镜庄北沿在图内第 15 行（从 0 起算），越过它和从东边出去原先都会触发回程。
+	app.open_map(app.by_code["00"])
+	app.place_test(225, 160)
+	walk(Vector2i.RIGHT)
+	check(c.code == "P49-18" and cell() == Vector2i(15, 22), "enter Shuijing Manor")
+	var trail: Array = app.history.duplicate(true)
+	for x in [15, 14, 13, 12]:
+		go(x, 16)
+		walk(Vector2i.UP)
+		check(c.code == "P49-18" and cell() == Vector2i(x, 16) and app.history == trail, "manor north " + str(x))
+		if failures:
+			return
+	app.walk(Vector2.UP, 1., 2)
+	check(app.pos == app.dest and not app.returning and app.pending.is_empty() and app.history == trail, "hold north")
+	go(9, 21)
+	check(c.code == "33", "enter Sima Hui's cottage")
+	go(8, 14)
+	go(16, 22)
+	check(c.code == "00" and cell() == Vector2i(226, 160) and app.history.is_empty(), "manor east exit")
+	app.place_test(225, 160)
+	walk(Vector2i.RIGHT)
+	go(15, 29)
+	walk(Vector2i.DOWN)
+	check(c.code == "00" and cell() == Vector2i(226, 160) and app.history.is_empty(), "manor south exit")
 
 
 func visit_chest(x: int):
@@ -97,5 +140,5 @@ func check_edges(code: String):
 				app.open_map(app.by_code[code])
 	print("EDGES ", code, " blocked=", blocked, " doors=", doors)
 	# 圣山的门位于图内，已由第四章来回穿越。这里统计的只是地图外缘。
-	var expected := {"68": [56, 8], "65": [8, 7], "66": [3, 9], "36": [8, 0]}
+	var expected := {"68": [56, 8], "65": [8, 7], "66": [3, 9], "36": [8, 0], "62": [22, 0]}
 	check([blocked, doors] == expected[code], "covered perimeter " + code)
