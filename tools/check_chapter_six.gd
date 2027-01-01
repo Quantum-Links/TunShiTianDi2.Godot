@@ -390,6 +390,28 @@ func stay(x: int, y: int, flag: String):
 	check(f.s.flags.get(flag, false), "keep morning across reload " + flag)
 
 
+func check_wang_ping():
+	# 从同一份交钱前的记录分别站到左右和下方。检查复命对白刚弹出、还没按确认的一帧。
+	check(f.records.write(6), "save before paying Wang Ping")
+	for p in [Vector2i(5, 2), Vector2i(7, 2), Vector2i(6, 3)]:
+		if failures:
+			return
+		check(f.records.restore(6), "restore before paying Wang Ping")
+		go(p.x, p.y)
+		approach(6, 2)
+		check(f.current.get("id", "") == "confirm", "Wang Ping offer")
+		key(KEY_Z)
+		preload("res://tools/support/dialogue_steps.gd").talk(ui)
+		for tick in 1200:
+			if ui.mode != ui.Mode.APPROACH:
+				break
+			ui.advance(1. / 60.)
+		var wang = app.people.by_slot(507)
+		check(ui.mode == ui.Mode.TALK and "\f".join(ui.pages) == c.text_for("43d"), "Wang Ping reports back")
+		check(wang and wang.at == wang.home and wang.at + wang.face * 16 == app.pos, "Wang Ping faces " + str(p))
+		pages()
+
+
 func flow():
 	# 最后一份旧章节进度，从会盟后的新野街道出发。
 	inject([2, 3, 7, 9, 11, 12], 99)
@@ -668,8 +690,7 @@ func flow():
 	yes("43b")
 	check(not f.s.flags.get("wang_done", false) and f.s.gold == 9999, "Wang Ping needs full amount")
 	f.s.gold = 10000
-	approach(6, 2)
-	yes()
+	check_wang_ping()
 	check(
 		f.s.flags.get("wang_done", false) and not f.s.flags.get("zhanglu_done", false) and f.s.gold == 0,
 		"bribe opens gate only"
