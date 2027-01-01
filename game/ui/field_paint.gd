@@ -64,6 +64,7 @@ func page_width(control, view: Vector2) -> float:
 func render(control):
 	s = army.state
 	p = control.current
+	preserve_text_height = control.combat and p.id != "inspect"
 	if p.id in ["train", "inn"]:
 		# 柜台应答时保留问价时的金钱和光标。客栈淡出后再收起两个小窗。
 		var choosing: bool = not p.rows.is_empty()
