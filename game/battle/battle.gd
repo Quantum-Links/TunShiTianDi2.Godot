@@ -296,7 +296,8 @@ func _deploy_enemies(group: int, roster: Array) -> void:
 		# 保留原战位顺序，追击战按槽位交接残兵。古城 16 号事件由地图对白处理。
 		sides[1].append(enemy)
 		# $28:970C 清空五个敌军谋略槽。神将、追击、樊城、诱敌和赵范伏击皆如此。
-		enemy.sp = 0 if group in [14, 29, 30, 31, 40, 44, 48] else enemy.enemyTP
+		enemy.max_sp = 0 if group in [14, 29, 30, 31, 40, 44, 48] else enemy.enemyTP
+		enemy.sp = enemy.max_sp
 
 
 func _restore_pursuit_troops(group: int) -> void:

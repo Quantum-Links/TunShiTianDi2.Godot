@@ -510,30 +510,37 @@ func detail(id: int, unit := {}):
 	text(252, 96, 150, unit.get("title", army.who(id)), 30, GOLD, 1)
 	var subtitle: String = "敌军" if enemy else "历练 %d" % s.level
 	var collected: bool = p.id == "enemy_detail"
+	var inspecting_enemy: bool = enemy and p.id == "inspect"
 	if collected:
 		subtitle = "东征" if unit.has("wu_id") else (chapter_number(unit.chapter) if enemy else "历练 %d" % unit.level)
-	elif enemy and p.id == "inspect":
+	elif inspecting_enemy:
 		subtitle = "敌军 %d/%d" % [p.pos + 1, p.rows.size()]
 	text(261, 169, 124, subtitle, 26, WHITE, 1)
 	var archived: bool = collected and not enemy and unit.status in ["离队", "阵亡", "收录"]
-	text(100, 235, 136, "兵力上限" if archived else "兵力", 26, DIM)
-	text(215, 235, 179, str(maximum) if archived else "%d/%d" % [hp, maximum], 26, WHITE, 2)
+	var sp: int = unit.sp if enemy or collected else 1 + stats.iq * s.tp / 256
+	var hp_y := 228 if inspecting_enemy else 235
+	text(100, hp_y, 136, "兵力上限" if archived else "兵力", 26, DIM)
+	text(215, hp_y, 179, str(maximum) if archived else "%d/%d" % [hp, maximum], 26, WHITE, 2)
+	if inspecting_enemy:
+		text(100, 265, 136, "谋略", 26, DIM)
+		text(215, 265, 179, "%d/%d" % [sp, unit.get("max_sp", unit.enemyTP)], 26, WHITE, 2)
 	if collected:
 		text(100, 280, 96, "地形", 26, DIM)
 		text(207, 280, 187, BOOK_TERRAIN[raw.terrain], 26, WHITE, 2)
 		text(100, 325, 96, "会心", 26, DIM)
 		text(207, 325, 187, critical_text(id, stats), 26, WHITE, 2)
 	else:
-		text(100, 280, 155, "武器类型", 26, DIM)
-		text(265, 280, 129, army.WEAPONS[raw.weapon], 26, WHITE, 2)
-		text(100, 325, 100, "地形", 26, DIM)
-		text(174, 325, 50, ["平", "山", "林", "水", "--"][raw.terrain], 26)
-		text(230, 325, 64, "会心", 26, DIM)
-		text(296, 325, 98, critical_text(id, stats), 24, WHITE, 2)
-	var sp: int = unit.sp if enemy or collected else 1 + stats.iq * s.tp / 256
+		var weapon_y := 302 if inspecting_enemy else 280
+		var terrain_y := 339 if inspecting_enemy else 325
+		text(100, weapon_y, 155, "武器类型", 26, DIM)
+		text(265, weapon_y, 129, army.WEAPONS[raw.weapon], 26, WHITE, 2)
+		text(100, terrain_y, 100, "地形", 26, DIM)
+		text(174, terrain_y, 50, ["平", "山", "林", "水", "--"][raw.terrain], 26)
+		text(230, terrain_y, 64, "会心", 26, DIM)
+		text(296, terrain_y, 98, critical_text(id, stats), 24, WHITE, 2)
 	var values := detail_values(stats, sp, p.id == "inspect")
-	for i in values.size():
-		var y := 87 + i * 47
+	for i in (5 if inspecting_enemy else values.size()):
+		var y := 87 + i * (59 if inspecting_enemy else 47)
 		text(451, y, 65, ["武力", "智力", "速度", "攻击", "防御", "谋略"][i], 26, DIM)
 		text(514, y, 65, values[i], 26, WHITE, 2)
 		ui.draw_rect(Rect2(596, page_y(y) - 8, 195, 16), Color("4e4b4b"))
