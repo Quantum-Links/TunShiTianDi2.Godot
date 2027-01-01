@@ -2559,16 +2559,20 @@ func settle():
 		show_result()
 
 
+func _settle_battle(story_exit := false):
+	# finish 会把战斗标为已结算，必须在此之前登记战绩和该战配乐。
+	EnemyBook.record(fight, host.maps[host.index].name, ui.siege.track())
+	fight.finish(story_exit)
+
+
 func finish_story_victory():
 	# 日版 $BE15 清掉背水、静寂和八卦等临时阵形后才进洛阳第二战。保留普通阵。
-	EnemyBook.record(fight, host.maps[host.index].name, ui.siege.track())
-	fight.finish(true)
+	_settle_battle(true)
 	end_combat()
 
 
 func finish_scene():
-	EnemyBook.record(fight, host.maps[host.index].name, ui.siege.track())
-	fight.finish()
+	_settle_battle()
 	end_combat()
 
 
@@ -2604,8 +2608,7 @@ func offer_zhou_cang():
 
 
 func show_result():
-	EnemyBook.record(fight, host.maps[host.index].name, ui.siege.track())
-	fight.finish()
+	_settle_battle()
 	if ui.campaign.step >= 0:
 		var enemy := _army_name(fight.sides[1][0].title)
 		match fight.ended:
