@@ -1459,6 +1459,10 @@ func start_step(d: Vector2):
 		return
 	if !link.is_empty():
 		pending = link
+	# 山道尽头的崖边不能触发原路返回。保留双向门、图内出口和山庄侧面的入口。
+	elif flag == -1 and (on_mountain() or (cell.y < 0 and maps[index].code in MapAir.PATH_SECTIONS)):
+		try_step(q, d, false)
+		return
 	elif !history.is_empty() and (flag == 9 or flag == -1):
 		returning = true
 	else:
