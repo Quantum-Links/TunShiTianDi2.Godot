@@ -40,6 +40,7 @@ var plans := {}
 var queue := []
 var fixed := RANDOM_ENCOUNTER
 var round_no := 1
+var _round_magic := Callable()
 enum Opening { NORMAL, ALLIES, ENEMIES, RUSH, PURSUIT }
 var initiative_bonus := false
 var jieting_steps := 0
@@ -202,6 +203,10 @@ func start(party: Army, group: int, land: int, area: Dictionary = {}, wave: Dict
 		near_water = wave.near_water
 		near_trees = wave.near_trees
 		set_form(1, wave.form)
+	# 新一轮可在选择指令前查看敌方部将。普通战斗不继承上一场的换计规则。
+	_round_magic = wave.get("round_magic", Callable())
+	if _round_magic.is_valid():
+		_round_magic.call(self)
 	# 赤壁、追击回合末还有剧情，残兵为零也要让过场继续。
 	if live(1).is_empty() and group != 29:
 		ended = "win"
@@ -474,6 +479,14 @@ func eligible(spell_id: int, side := 0) -> bool:
 
 func enough_members(spell_id: int, count: int) -> bool:
 	return spell_id < 22 or spell_id > 30 or count == 5
+
+
+# 只在敌方的实际出场阵位中找招魂目标。
+func fallen_enemy() -> Dictionary:
+	for unit in sides[1]:
+		if not fielded(unit):
+			return unit
+	return {}
 
 
 # 白马坡的伏将优先攻击颜良、文丑，仍由 strike 判定命中、会心和伤害。
@@ -1521,6 +1534,8 @@ func _finish_round() -> bool:
 	else:
 		end_effects()
 	round_no += 1
+	if _round_magic.is_valid():
+		_round_magic.call(self)
 	if playback.restoring or not playback.lapses.is_empty():
 		showing_expiry = true
 		playback.expired(self)
