@@ -256,7 +256,7 @@ func chance(v: Dictionary, k: int) -> float:
 	if k in b.rules.halfHit:
 		p *= 0.5
 	if k == 35:
-		p *= 0.0 if v.id in b.jp.noKill else actor.iq / 256.0
+		p *= 0.0 if b.assassination_immune(v.id, v.side) else actor.iq / 256.0
 	return p
 
 

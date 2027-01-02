@@ -811,14 +811,21 @@ func hit_threshold(spell_id: int, iq: int, def_iq: int, attack_form: int, defens
 	return rate
 
 
+# 免暗杀名单只保护当前敌军。书信入队、战后招降或解雇均不改武将表。
+func assassination_immune(target_id: int, target_side: int) -> bool:
+	return target_side == 1 and target_id in jp.noKill
+
+
+# 原卡数值对照没有阵营字段，按敌将核对。实战总是传入目标当前的阵营。
 func hit_result(
-	spell_id: int, rate: int, iq: int, target_id: int, coin: int, roll: int, kill_roll: int
+	spell_id: int, rate: int, iq: int, target_id: int, coin: int, roll: int, kill_roll: int,
+	target_side := 1
 ) -> bool:
 	if spell_id in rules.halfHit and coin:
 		return false
 	if roll >= rate:
 		return false
-	return spell_id != 35 or (kill_roll < iq and target_id not in jp.noKill)
+	return spell_id != 35 or (kill_roll < iq and not assassination_immune(target_id, target_side))
 
 
 func succeeds(caster: Dictionary, target: Dictionary, spell_id: int) -> bool:
@@ -828,7 +835,7 @@ func succeeds(caster: Dictionary, target: Dictionary, spell_id: int) -> bool:
 	if not rate:
 		return false
 	var rolls := strategy_rolls(spell_id, rate)
-	return hit_result(spell_id, rate, caster.iq, target.id, rolls.x, rolls.y, rolls.z)
+	return hit_result(spell_id, rate, caster.iq, target.id, rolls.x, rolls.y, rolls.z, target.side)
 
 
 func strategy_rolls(spell_id: int, _rate: int) -> Vector3i:
