@@ -4,9 +4,9 @@
 
 从徐州大殿出发，过五关、访卧龙、战赤壁，直到北伐中原。看完主线片尾，保存并读入通关档，还能在洛阳接下东征军令。
 
-**1.1.2 下载（全区域招降与解雇修订版）**　[Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.2/TunShiTianDi2-HD2D-v1.1.2-Windows-x64.zip)　｜　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.2/TunShiTianDi2-HD2D-v1.1.2-Android.apk)
+**1.1.3 下载（伐吴篇重写与战斗调整）**　[Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.3/TunShiTianDi2-HD2D-v1.1.3-Windows-x64.zip)　｜　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.3/TunShiTianDi2-HD2D-v1.1.3-Android.apk)
 
-[百度网盘](https://pan.baidu.com/s/1n-3ockuneh4TQyDRut4VOg?pwd=husi)　提取码 `husi`　｜　[发布说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.2)
+[百度网盘](https://pan.baidu.com/s/1n-3ockuneh4TQyDRut4VOg?pwd=husi)　提取码 `husi`　｜　[发布说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.3)
 
 [安装与存档](#安装与存档) · [操作和设置](#操作和设置) · [探索与战斗](#探索与战斗) · [运行源码](#运行源码) · [构建与验证](docs/BUILD.md) · [第一代](https://github.com/Quantum-Links/TunShiTianDi.Godot)
 
@@ -20,10 +20,17 @@
 
 | 平台 | 安装方法 |
 | --- | --- |
-| Windows 64 位 | 下载带 `Windows-x64` 的 ZIP，完整解压后运行 `吞食天地2诸葛孔明传-1.1.2.exe`。同名的 `.pck` 必须和程序放在一起。 |
+| Windows 64 位 | 下载带 `Windows-x64` 的 ZIP，完整解压后运行 `吞食天地2诸葛孔明传-1.1.3.exe`。同名的 `.pck` 必须和程序放在一起。 |
 | Android 7.0 及以上的 ARM64 设备 | 下载带 `Android` 的 APK，按系统提示安装，桌面名称为“诸葛孔明传”。正式版包名为 `com.quantumlinks.tunshitiandi2`，与“孔明传·验证”分开保存数据。 |
 
-游戏内版本显示为 **1.1.2**，对应 [v1.1.2 发布页](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.2)。直接游玩请选择上述安装包。发布页的 Source code 是开发工程。
+游戏内版本显示为 **1.1.3**，对应 [v1.1.3 发布页](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.3)。直接游玩请选择上述安装包。发布页的 Source code 是开发工程。
+
+**1.1.3 更新**
+
+- **东征伐吴**　平魏后读入通关档，在洛阳领诏，从孟津渡江。重写江东各地的对白，让赈粮、渡江与统一天下的主线连贯起来。孙策遇刺一案可自行追查，不影响正常通关。
+- **吴军布防**　提高十二场固定战的城防，重配吴将计策，增加应对免策的手段。鲁肃、陆逊离开时由太史慈、黄盖接防，孙权殿战始终有五将。殿战双方禁用嘲骂、伪退、叛离和缚杀。于吉本体每回合换策，还能用招魂计救起分身。
+- **战斗与操作**　优化伤害和治疗数字的位置、字号与群体显示。敌方部将的剩余谋略和上限移到兵力下方。暗杀免疫按武将当前阵营判定。统一不同屏幕的菜单布局，修复掌机购物选人时画面缩小的问题。
+- **地图与剧情**　修复白马坡、五丈原提前获胜后剧情无法推进的问题，保留原版可强攻的路线。修正荥阳馆驿火攻、葫芦谷演出、山道边界、洞窟外缘和水闸门，校正多处对白、路线提示、头像与朝向。
 
 **1.1.2 更新**
 
@@ -31,7 +38,7 @@
 - 保存和读取列表同时显示当前难度与各存档的难度。确认读取后按该记录的难度继续。旧档没有难度标记，统一按极难读取，可在设置里改选。
 - **图鉴配乐**　进入武将详情时播放对应战斗的乐曲。同曲换将不重播，返回名册后接续标题曲。旧战绩按对应战役选曲。
 - 「画面设置」新增「受击画面抖动」，默认开启。关闭后保留武将受击动作与伤害数字。
-- **旧将招降**　接诏伐吴后，全区野战都能遇见曾在这一带出战的旧将。战胜后逐人招降，满队后送往编成所。坐船遇敌使用赤壁甲板。已下载首批 1.1.2 的玩家请重新下载本次修订版，原存档可用。
+- **旧将招降**　接诏伐吴后，全区野战都能遇见曾在这一带出战的旧将。战胜后逐人招降，满队后送往编成所。坐船遇敌使用赤壁甲板。
 - **自由编成**　全程编成所可容纳 256 名预备武将。伐吴期间和复命后，刘备留守洛阳，诸葛亮必须随军，其余在册武将均可调遣。
 - 调整手机横屏下的标题、文字、行军菜单和设置比例，给两侧虚拟键留出位置。
 - 标题主菜单将「图鉴」「设置」更名为「武将图鉴」「游戏设置」，新增「退出游戏」，确认后退出。请先保存进度。
